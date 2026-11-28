@@ -1,0 +1,89 @@
+ 
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grimório</title>
+<style>
+body {
+  background: #14151b;
+  color: #e8dfce;
+  font-family: Georgia, serif;
+  padding: 24px;
+}
+h1 { color: #d5b36c; }
+section {
+  background: #22232c;
+  border: 1px solid #80683e;
+  border-radius: 14px;
+  padding: 20px;
+}
+input, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  margin: 10px 0;
+  border-radius: 8px;
+  font-size: 16px;
+}
+input {
+  background: #14151b;
+  color: white;
+  border: 1px solid #80683e;
+}
+button {
+  background: #d5b36c;
+  color: #14151b;
+  border: none;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<h1>⚔ Grimório</h1>
+<p>Teste de gravação online</p>
+<section>
+<h2>Criar aventureiro</h2>
+<input id="nome" placeholder="Nome do personagem">
+<input id="classe" placeholder="Classe">
+<input id="xp" type="number" placeholder="XP" min="0">
+<button id="guardar">Guardar personagem</button>
+<p id="estado"></p>
+</section>
+<script>
+const nome = document.getElementById("nome");
+const classe = document.getElementById("classe");
+const xp = document.getElementById("xp");
+const estado = document.getElementById("estado");
+document.getElementById("guardar").onclick = function() {
+  if (!nome.value.trim()) {
+    estado.textContent = "Introduz um nome.";
+    return;
+  }
+  try {
+    const personagem = {
+      nome: nome.value,
+      classe: classe.value,
+      xp: Number(xp.value || 0)
+    };
+    localStorage.setItem("grimorio_teste", JSON.stringify(personagem));
+    estado.textContent = "Personagem guardado com sucesso!";
+  } catch (erro) {
+    estado.textContent = "Erro: " + erro.message;
+  }
+};
+try {
+  const dados = JSON.parse(localStorage.getItem("grimorio_teste"));
+  if (dados) {
+    nome.value = dados.nome;
+    classe.value = dados.classe;
+    xp.value = dados.xp;
+    estado.textContent = "Personagem recuperado com sucesso!";
+  }
+} catch (erro) {
+  estado.textContent = "Erro: " + erro.message;
+}
+</script>
+</body>
+</html>
