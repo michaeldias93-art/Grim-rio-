@@ -1,0 +1,302 @@
+
+"use strict";
+const $=id=>document.getElementById(id);
+const app=$("app");
+const attrs=["FOR","DES","CON","INT","SAB","CAR"];
+const key="grimorio_online_v03";
+const zero=()=>[0,0,0,0,0,0];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
+const val=id=>$(id).value;
+const n=id=>num(val(id));
+const options=(arr,selected)=>arr.map(v=>`<option ${v===selected?"selected":""}>${esc(v)}</option>`).join("");
+const xpTable=[0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
+const races=[
+["Humano","",[1,1,1,1,1,1],9],
+["Elfo","Alto elfo",[0,2,0,1,0,0],9],
+["Elfo","Elfo da floresta",[0,2,0,0,1,0],10.5],
+["Elfo","Drow",[0,2,0,0,0,1],9],
+["Anão","Colinas",[0,0,2,0,1,0],7.5],
+["Anão","Montanhas",[2,0,2,0,0,0],7.5],
+["Halfling","Pés-leves",[0,2,0,0,0,1],7.5],
+["Halfling","Robusto",[0,2,1,0,0,0],7.5],
+["Gnomo","Rocha",[0,0,1,2,0,0],7.5],
+["Gnomo","Floresta",[0,1,0,2,0,0],7.5],
+["Draconato","",[2,0,0,0,0,1],9],
+["Tiefling","",[0,0,0,1,0,2],9],
+["Meio-orc","",[2,0,1,0,0,0],9],
+["Meio-elfo","",[0,0,0,0,0,2],9]
+].map((r,i)=>({id:"r"+i,name:r[0],sub:r[1],bonus:r[2],speed:r[3],notes:"",edition:"2014"}));
+const modern=[
+["Humano","",9],["Elfo","Alto elfo",9],
+["Elfo","Elfo da floresta",10.5],
+["Elfo","Drow",9],["Anão","",9],
+["Halfling","",9],["Gnomo","Rocha",9],
+["Gnomo","Floresta",9],["Draconato","",9],
+["Tiefling","Infernal",9],
+["Tiefling","Abissal",9],
+["Tiefling","Ctónico",9],
+["Aasimar","",9],["Goliath","",10.5],
+["Orc","",9]
+].map((r,i)=>({id:"m"+i,name:r[0],sub:r[1],bonus:zero(),speed:r[2],edition:"2024",notes:""}));
+const classes=[
+["Bárbaro",12,"FOR,CON","Berserker",3],
+["Bardo",8,"DES,CAR","Colégio do Conhecimento",3],
+["Clérigo",8,"SAB,CAR","Domínio da Vida",1],
+["Druida",8,"INT,SAB","Círculo da Terra",2],
+["Guerreiro",10,"FOR,CON","Campeão",3],
+["Monge",8,"FOR,DES","Mão Aberta",3],
+["Paladino",10,"SAB,CAR","Juramento de Devoção",3],
+["Patrulheiro",10,"FOR,DES","Caçador",3],
+["Ladino",8,"DES,INT","Ladrão",3],
+["Feiticeiro",6,"CON,CAR","Linhagem Dracónica",1],
+["Bruxo",8,"SAB,CAR","Infernal",1],
+["Mago",6,"INT,SAB","Evocação",2],
+["Artífice",8,"CON,INT","",3]
+].map((c,i)=>({id:"c"+i,name:c[0],die:c[1],saves:c[2],subs:c[3]?[c[3]]:[],unlock:c[4],bonus:zero(),notes:"",edition:"Ambas"}));
+const skills=[
+["Acrobacia",1],["Adestrar animais",4],
+["Arcana",3],["Atletismo",0],
+["Enganação",5],["História",3],
+["Intuição",4],["Intimidação",5],
+["Investigação",3],["Medicina",4],
+["Natureza",3],["Perceção",4],
+["Atuação",5],["Persuasão",5],
+["Religião",3],["Prestidigitação",1],
+["Furtividade",1],["Sobrevivência",4]
+];
+let db={characters:[],races:[],classes:[],guild:{name:"A nossa guilda",gold:0,notes:""},selected:null};
+let page="Ficha",editing=null;
+if(window.testInitialData) db=window.testInitialData;
+function status(s){$("status").textContent=s}
+let pending=Promise.resolve();
+function save(){
+ const snapshot=JSON.parse(JSON.stringify(db));
+ const task=pending.then(()=>GrimorioDB.save(snapshot));
+ pending=task.catch(()=>{});
+ return task.then(()=>{status("✓ Dados guardados em IndexedDB");return true;},e=>{status("Erro ao guardar: "+e.message);alert("Não foi possível guardar. Exporta uma cópia de segurança.");return false;});
+}
+function character(){
+return db.characters.find(c=>c.id===db.selected);
+}
+function raceList(edition){
+return [...races,...modern,...db.races].filter(r=>r.edition===edition||r.edition==="Ambas"||edition==="Homebrew");
+}
+function classList(edition){
+return [...classes,...db.classes].filter(c=>c.edition==="Ambas"||c.edition===edition||edition==="Homebrew");
+}
+function fresh(){
+return {id:uid(),name:"",type:"Aventureiro",edition:"2014",race:"r0",cls:"c4",sub:"",level:1,xp:0,base:[15,14,13,12,10,8],origin:zero(),hp:null,hpOverride:"",acOverride:"",speedOverride:"",portrait:"",accent:"#d5b36c",items:[],coins:{Platina:0,Ouro:0,Prata:0,Cobre:0,Electro:0},skills:{},notes:"",background:""};
+}
+function calc(c){
+const r=[...races,...modern,...db.races].find(r=>r.id===c.race);
+const cl=[...classes,...db.classes].find(r=>r.id===c.cls);
+const equipped=c.items.filter(i=>i.equipped&&i.qty>0);
+const scores=c.base.map((b,i)=>num(b)+num(r?.bonus?.[i])+num(cl?.bonus?.[i])+num(c.origin?.[i])+equipped.reduce((s,it)=>s+num(it.bonus?.[i]),0));
+const mods=scores.map(v=>Math.floor((v-10)/2));
+const prof=2+Math.floor((c.level-1)/4);
+const die=cl?.die||8;
+const autoHP=Math.max(1,die+mods[2])+(c.level-1)*Math.max(1,Math.floor(die/2)+1+mods[2]);
+const hp=c.hpOverride!==""?Math.max(1,num(c.hpOverride)):autoHP;
+const ac=10+mods[1]+equipped.reduce((s,i)=>s+num(i.ac),0);
+return {r,cl,scores,mods,prof,hp,ac:c.acOverride!==""?num(c.acOverride):ac,speed:c.speedOverride!==""?num(c.speedOverride):r?.speed||9};
+}
+function signed(n){return (n>=0?"+":"")+n}
+function img(src,cls,icon){
+return src&&/^data:image\/(jpeg|png|webp);base64,/.test(src)?`<img class="${cls}" src="${esc(src)}">`:`<div class="placeholder">${icon}</div>`;
+}
+function imageFile(file){
+return new Promise((resolve,reject)=>{
+if(!file)return resolve(null);
+const reader=new FileReader();
+reader.onerror=reject;
+reader.onload=()=>{
+const im=new Image();
+im.onerror=()=>reject(new Error("Imagem inválida"));
+im.onload=()=>{
+const scale=Math.min(1,600/Math.max(im.width,im.height));
+const canvas=document.createElement("canvas");
+canvas.width=Math.max(1,Math.round(im.width*scale));
+canvas.height=Math.max(1,Math.round(im.height*scale));
+canvas.getContext("2d").drawImage(im,0,0,canvas.width,canvas.height);
+resolve(canvas.toDataURL("image/jpeg",0.7));
+};
+im.src=reader.result;
+};
+reader.readAsDataURL(file);
+});
+}
+function btn(id,fn){$(id).onclick=fn}
+function go(p){page=p;render()}
+function render(){
+const c=character();
+document.documentElement.style.setProperty("--accent",c?.accent||"#d5b36c");
+$("nav").innerHTML=["Ficha","Inventário","Carteira","Guilda","Homebrew","Mais"].map(p=>`<button data-page="${p}" class="${page===p?"":"secondary"}">${p}</button>`).join("");
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
+if(page==="Homebrew")return library();
+if(page==="Guilda")return guild();
+if(page==="Mais")return settings();
+if(page==="Editar")return edit(editing);
+if(!c||page==="Ficha")return sheet();
+if(page==="Inventário")return inventory(c);
+if(page==="Carteira")return wallet(c);
+}
+function sheet(){
+const c=character();
+app.innerHTML=`<label>Selecionar personagem</label><select id="choose"><option value="">Escolher...</option>${db.characters.map(x=>`<option value="${esc(x.id)}" ${x.id===db.selected?"selected":""}>${esc(x.name)} · ${esc(x.type)}</option>`).join("")}</select><button id="new">+ Nova personagem</button><div id="sheet"></div>`;
+btn("new",()=>{editing=fresh();go("Editar")});
+$("choose").onchange=async()=>{db.selected=val("choose");await save();render()};
+if(!c){$("sheet").innerHTML="<section>Cria o teu primeiro aventureiro.</section>";return}
+const d=calc(c);
+const hp=Math.max(0,Math.min(d.hp,c.hp??d.hp));
+const next=xpTable[c.level];
+const start=xpTable[c.level-1]||0;
+const progress=next?Math.max(0,Math.min(100,(c.xp-start)/(next-start)*100)):100;
+$("sheet").innerHTML=`<section>${img(c.portrait,"portrait","⚔️")}<h2>${esc(c.name)}</h2><p>${esc(d.r?.name||"")} ${esc(d.r?.sub||"")} · ${esc(d.cl?.name||"")} ${esc(c.sub)} · Nível ${c.level}</p><small>Regras ${esc(c.edition)}</small><h3>Vida: ${hp}/${d.hp}</h3><div class="bar"><div style="width:${hp/d.hp*100}%;background:#b24c4c"></div></div><div class="grid"><button id="damage">− Dano</button><button id="heal">+ Cura</button></div><h3>XP: ${c.xp} / ${next??"Máximo"}</h3><div class="bar"><div style="width:${progress}%"></div></div><button id="xpadd">+ Experiência</button><button id="levelup" class="secondary">Subir nível</button></section>
+<div class="stats">${attrs.map((a,i)=>`<div class="stat"><small>${a}</small><strong>${d.scores[i]}</strong>${signed(d.mods[i])}</div>`).join("")}</div>
+<section class="grid"><div>Armadura <h2>${d.ac}</h2></div><div>Proficiência <h2>+${d.prof}</h2></div><div>Iniciativa <h2>${signed(d.mods[1])}</h2></div><div>Velocidade <h2>${d.speed} m</h2></div></section>
+<section><h3>Salvaguardas</h3>${attrs.map((a,i)=>`<p>${a}: ${signed(d.mods[i]+((d.cl?.saves||"").split(",").includes(a)?d.prof:0))}</p>`).join("")}<h3>Perícias</h3>${skills.map(([s,i])=>`<label>${s}: ${signed(d.mods[i]+d.prof*num(c.skills[s]))}</label><select data-skill="${esc(s)}">${["Sem proficiência","Proficiência","Especialização"].map((x,j)=>`<option value="${j}" ${num(c.skills[s])===j?"selected":""}>${x}</option>`).join("")}</select>`).join("")}</section>
+<section><h3>História e habilidades</h3><p>${esc(c.notes)}</p><p>${esc(d.r?.notes||"")}</p><p>${esc(d.cl?.notes||"")}</p></section><button id="edit">Editar personagem</button>`;
+btn("edit",()=>{editing=JSON.parse(JSON.stringify(c));go("Editar")});
+async function changeHP(sign){
+const v=prompt("Quantidade de pontos de vida","1");
+if(v===null)return;
+c.hp=Math.max(0,Math.min(d.hp,hp+sign*Math.max(0,num(v))));await save();render();
+}
+btn("damage",()=>changeHP(-1));
+btn("heal",()=>changeHP(1));
+btn("xpadd",async()=>{const v=prompt("XP a adicionar","100");if(v===null)return;c.xp=Math.max(0,c.xp+num(v));await save();render()});
+btn("levelup",async()=>{if(c.level<20){c.level++;await save();render()}});
+document.querySelectorAll("[data-skill]").forEach(el=>el.onchange=async()=>{c.skills[el.dataset.skill]=num(el.value);await save();render()});
+}
+function edit(c){
+app.innerHTML=`<section><h2>Editar personagem</h2>
+<label>Nome</label><input id="name" value="${esc(c.name)}">
+<label>Tipo</label><select id="type">${options(["Aventureiro","NPC","Familiar","Invocação","Companheiro"],c.type)}</select>
+<label>Regras</label><select id="edition">${options(["2014","2024","Homebrew"],c.edition)}</select>
+<label>Raça / Sub-raça</label><select id="race"></select>
+<label>Classe</label><select id="cls"></select>
+<label>Subclasse</label><select id="sub"></select>
+<label>Antecedente</label><input id="background" value="${esc(c.background)}">
+<div class="grid"><div><label>Nível</label><input type="number" id="level" min="1" max="20" value="${c.level}"></div><div><label>XP</label><input type="number" id="xp" min="0" value="${c.xp}"></div></div>
+<h3>Atributos base</h3><div class="stats">${attrs.map((a,i)=>`<div><label>${a}</label><input id="base${i}" type="number" value="${c.base[i]}"><label>Bónus de origem / extra</label><input id="origin${i}" type="number" value="${c.origin[i]}"></div>`).join("")}</div>
+<div id="preview"></div>
+<h3>Valores manuais (opcionais)</h3>
+<label>PV máximos</label><input id="hpOverride" type="number" value="${esc(c.hpOverride)}">
+<label>Classe de armadura</label><input id="acOverride" type="number" value="${esc(c.acOverride)}">
+<label>Velocidade</label><input id="speedOverride" type="number" value="${esc(c.speedOverride)}">
+<label>Retrato</label><input id="portrait" type="file" accept="image/*">
+<label>Cor do tema</label><input id="accent" type="color" value="${esc(c.accent)}">
+<label>História, habilidades e notas</label><textarea id="notes">${esc(c.notes)}</textarea>
+<button id="saveChar">Guardar personagem</button><button id="cancel" class="secondary">Cancelar</button></section>`;
+function subs(selected){
+const cl=classList(val("edition")).find(x=>x.id===val("cls"));
+const unlock=val("edition")==="2024"?3:cl?.unlock||3;
+$("sub").innerHTML='<option value="">Sem subclasse</option>'+(n("level")>=unlock?options(cl?.subs||[],selected):"");
+}
+function lists(){
+const edition=val("edition");
+$("race").innerHTML=raceList(edition).map(r=>`<option value="${esc(r.id)}" ${r.id===c.race?"selected":""}>${esc(r.name)}${r.sub?" — "+esc(r.sub):""}</option>`).join("");
+$("cls").innerHTML=classList(edition).map(r=>`<option value="${esc(r.id)}" ${r.id===c.cls?"selected":""}>${esc(r.name)}</option>`).join("");
+subs(c.sub);
+}
+function read(){
+return {...c,name:val("name").trim(),type:val("type"),edition:val("edition"),race:val("race"),cls:val("cls"),sub:val("sub"),level:Math.max(1,Math.min(20,Math.floor(n("level")))),xp:Math.max(0,n("xp")),base:attrs.map((a,i)=>n("base"+i)),origin:attrs.map((a,i)=>n("origin"+i)),background:val("background"),notes:val("notes"),hpOverride:val("hpOverride"),acOverride:val("acOverride"),speedOverride:val("speedOverride"),accent:val("accent")};
+}
+function preview(){
+const d=calc(read());
+$("preview").innerHTML=`<h3>Resultado automático</h3><div class="stats">${attrs.map((a,i)=>`<div class="stat">${a}<strong>${d.scores[i]}</strong>${signed(d.mods[i])}</div>`).join("")}</div><p>PV: ${d.hp} · CA: ${d.ac} · Proficiência: +${d.prof} · Velocidade: ${d.speed} m</p>`;
+}
+lists();preview();
+$("edition").onchange=()=>{lists();preview()};
+$("cls").onchange=()=>{subs("");preview()};
+$("level").oninput=()=>{subs(val("sub"));preview()};
+app.querySelectorAll("input,select").forEach(el=>el.addEventListener("change",preview));
+btn("cancel",()=>go("Ficha"));
+btn("saveChar",async()=>{
+const x=read();
+if(!x.name)return alert("Introduz o nome.");
+$("saveChar").disabled=true;
+try{
+const photo=await imageFile($("portrait").files[0]);
+if(photo)x.portrait=photo;
+const old=db.characters.findIndex(y=>y.id===x.id);
+if(old<0)db.characters.push(x);else db.characters[old]=x;
+db.selected=x.id;
+if(await save())go("Ficha");
+}catch(e){alert(e.message)}
+finally{if($("saveChar"))$("saveChar").disabled=false}
+});
+}
+function inventory(c){
+app.innerHTML=`<h2>Mochila de ${esc(c.name)}</h2><button id="addItem">+ Novo objeto</button><div class="grid">${c.items.map((it,i)=>`<section>${img(it.image,"itemimg","🎒")}<h3>${esc(it.name)}</h3><small>${esc(it.type)} · ${esc(it.rarity)}</small><p>Quantidade: ${it.qty}</p><p>${esc(it.notes)}</p><button data-equip="${i}">${it.equipped?"Desequipar":"Equipar"}</button><button class="secondary" data-item="${i}">Editar</button></section>`).join("")}</div><div id="itemEditor"></div>`;
+btn("addItem",()=>itemEditor(c,-1));
+document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>itemEditor(c,num(b.dataset.item)));
+document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=async()=>{const it=c.items[num(b.dataset.equip)];it.equipped=!it.equipped;await save();render()});
+}
+function itemEditor(c,i){
+const it=c.items[i]||{name:"",type:"Arma",rarity:"Comum",qty:1,notes:"",image:"",bonus:zero(),ac:0,equipped:false};
+$("itemEditor").innerHTML=`<section><h3>Editar objeto</h3><label>Nome</label><input id="iname" value="${esc(it.name)}"><label>Categoria</label><select id="itype">${options(["Arma","Armadura","Poção","Acessório","Pergaminho","Material","Outro"],it.type)}</select><label>Raridade</label><select id="rarity">${options(["Comum","Incomum","Raro","Muito raro","Lendário","Artefacto"],it.rarity)}</select><label>Quantidade</label><input id="qty" type="number" min="0" value="${it.qty}"><label>Imagem</label><input id="iphoto" type="file" accept="image/*"><label>Descrição, dano e efeitos</label><textarea id="inotes">${esc(it.notes)}</textarea><h3>Bónus quando equipado</h3><div class="stats">${attrs.map((a,j)=>`<div><label>${a}</label><input id="ib${j}" type="number" value="${it.bonus[j]}"></div>`).join("")}</div><label>Bónus adicional de CA</label><input id="iac" type="number" value="${it.ac}"><button id="isave">Guardar objeto</button>${i>=0?'<button id="idelete" class="secondary">Eliminar</button>':""}</section>`;
+$("itemEditor").scrollIntoView();
+btn("isave",async()=>{
+if(!val("iname").trim())return alert("Introduz um nome.");
+$("isave").disabled=true;
+try{
+const x={...it,name:val("iname").trim(),type:val("itype"),rarity:val("rarity"),qty:Math.max(0,Math.floor(n("qty"))),notes:val("inotes"),bonus:attrs.map((a,j)=>n("ib"+j)),ac:n("iac")};
+const photo=await imageFile($("iphoto").files[0]);
+if(photo)x.image=photo;
+if(i<0)c.items.push(x);else c.items[i]=x;
+if(await save())render();
+}catch(e){alert(e.message)}
+finally{if($("isave"))$("isave").disabled=false}
+});
+if(i>=0)btn("idelete",async()=>{if(confirm("Eliminar objeto?")){c.items.splice(i,1);await save();render()}});
+}
+function wallet(c){
+app.innerHTML=`<h2>Carteira</h2>${Object.entries(c.coins).map(([k,v],i)=>`<section><h3>🪙 ${esc(k)}</h3><input type="number" min="0" id="coin${i}" value="${v}"></section>`).join("")}<button id="moneySave">Guardar carteira</button><button id="newCoin" class="secondary">+ Nova moeda</button>`;
+btn("moneySave",async()=>{Object.keys(c.coins).forEach((k,i)=>c.coins[k]=Math.max(0,n("coin"+i)));await save();render()});
+btn("newCoin",async()=>{const k=prompt("Nome da moeda");if(k&&!(k in c.coins)){c.coins[k]=0;await save();render()}});
+}
+function guild(){
+app.innerHTML=`<section><h2>Guilda</h2><label>Nome</label><input id="gname" value="${esc(db.guild.name)}"><label>Ouro coletivo</label><input id="ggold" type="number" value="${db.guild.gold}"><label>Missões e notas</label><textarea id="gnotes">${esc(db.guild.notes)}</textarea><button id="gsave">Guardar guilda</button></section><h2>Membros locais</h2>${db.characters.map(c=>`<section><h3>${esc(c.name)}</h3><p>${esc(c.type)} · Nível ${c.level}</p></section>`).join("")}`;
+btn("gsave",async()=>{db.guild={name:val("gname"),gold:Math.max(0,n("ggold")),notes:val("gnotes")};await save()});
+}
+function library(){
+app.innerHTML=`<h2>Biblioteca Homebrew</h2><button id="newRace">+ Raça / Sub-raça</button><button id="newClass">+ Classe / Subclasse</button><div id="libEdit"></div><h3>Raças personalizadas</h3>${db.races.map((r,i)=>`<section>${esc(r.name)} — ${esc(r.sub)} <button data-r="${i}">Editar</button></section>`).join("")}<h3>Classes personalizadas</h3>${db.classes.map((c,i)=>`<section>${esc(c.name)} <button data-c="${i}">Editar</button></section>`).join("")}`;
+btn("newRace",()=>libEdit("race",-1));
+btn("newClass",()=>libEdit("class",-1));
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>libEdit("race",num(b.dataset.r)));
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>libEdit("class",num(b.dataset.c)));
+}
+function libEdit(type,i){
+const isRace=type==="race";
+const list=isRace?db.races:db.classes;
+const x=list[i]||{id:uid(),name:"",sub:"",bonus:zero(),speed:9,die:8,subs:[],unlock:3,saves:"",notes:"",edition:"Ambas"};
+$("libEdit").innerHTML=`<section><h3>${isRace?"Raça / Sub-raça":"Classe / Subclasse"}</h3><label>Nome</label><input id="lname" value="${esc(x.name)}"><label>Edição</label><select id="ledition">${options(["Ambas","2014","2024","Homebrew"],x.edition)}</select>${isRace?`<label>Sub-raça</label><input id="lsub" value="${esc(x.sub)}"><label>Velocidade em metros</label><input id="lspeed" type="number" value="${x.speed}">`:`<label>Dado de vida</label><select id="ldie">${options(["6","8","10","12"],String(x.die))}</select><label>Subclasses separadas por vírgulas</label><input id="lsubs" value="${esc(x.subs.join(","))}"><label>Nível de desbloqueio (2014/Homebrew)</label><input id="lunlock" type="number" value="${x.unlock}"><label>Salvaguardas proficientes (ex.: FOR,CON)</label><input id="lsaves" value="${esc(x.saves)}">`}<h3>Modificadores automáticos</h3><div class="stats">${attrs.map((a,j)=>`<div><label>${a}</label><input id="lb${j}" type="number" value="${x.bonus[j]}"></div>`).join("")}</div><label>Habilidades e regras especiais</label><textarea id="lnotes">${esc(x.notes)}</textarea><button id="lsave">Guardar na biblioteca</button></section>`;
+btn("lsave",async()=>{
+if(!val("lname").trim())return alert("Introduz um nome.");
+const y={...x,name:val("lname").trim(),edition:val("ledition"),bonus:attrs.map((a,j)=>n("lb"+j)),notes:val("lnotes")};
+if(isRace){y.sub=val("lsub");y.speed=n("lspeed")}
+else{y.die=n("ldie");y.subs=val("lsubs").split(",").map(s=>s.trim()).filter(Boolean);y.unlock=n("lunlock");y.saves=val("lsaves").toUpperCase().replace(/\s/g,"")}
+if(i<0)list.push(y);else list[i]=y;
+if(await save())render();
+});
+}
+function settings(){
+app.innerHTML=`<section><h2>Definições</h2><p>Os dados estão guardados neste navegador.</p><button id="export">Exportar cópia de segurança</button><label>Importar cópia da versão 0.3</label><input id="import" type="file" accept=".json"><button id="restore">Importar dados</button><p><small>Modo local. Sem contas ou sincronização.</small></p></section>`;
+btn("export",()=>{
+const url=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));
+const a=document.createElement("a");a.href=url;a.download="grimorio-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+btn("restore",async()=>{
+try{
+const file=$("import").files[0];
+if(!file)return alert("Seleciona um ficheiro.");
+const data=JSON.parse(await file.text());
+if(!Array.isArray(data.characters)||!Array.isArray(data.races)||!Array.isArray(data.classes)||!data.guild)throw new Error("Cópia incompatível");
+if(confirm("Substituir os dados atuais?")){db=data;await save();go("Ficha")}
+}catch(e){alert(e.message)}
+});
+}
+render();

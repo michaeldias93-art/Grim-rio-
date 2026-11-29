@@ -1,0 +1,1 @@
+(async()=>{try{window.testInitialData=await GrimorioDB.load();for(const name of ['core','atlas-audio','storage','characters','migration']){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='js/'+name+'.js';s.onload=ok;s.onerror=no;document.body.append(s);});}}catch(e){document.getElementById('status').textContent='Erro ao iniciar teste: '+e.message;}})();

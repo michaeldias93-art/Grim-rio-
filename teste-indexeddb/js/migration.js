@@ -1,0 +1,1 @@
+(()=>{const previous=render;render=function(){previous();if(page!=="Mais")return;const p=document.createElement("section");p.textContent="AMBIENTE DE TESTE — fichas em IndexedDB, mapas e áudio isolados. Importa uma cópia pelo Cofre.";app.append(p);};render();})();
