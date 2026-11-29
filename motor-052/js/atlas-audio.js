@@ -241,9 +241,36 @@ function noise(duration,volume,frequency=1500,delay=0){
   }catch(e){}
 }
 
-function sound(type){
+
+const effectLabels={coin:'Moedas (original)',receive:'Receber dinheiro',spend:'Gastar dinheiro',armor:'Equipar armadura',armorOff:'Desequipar armadura',sword:'Equipar arma',swordOff:'Desequipar arma',shield:'Equipar escudo',shieldOff:'Desequipar escudo',accessory:'Equipar acessório',accessoryOff:'Desequipar acessório',bag:'Mochila (original)',inventory:'Abrir inventário',add:'Novo artigo (abrir editor)',remove:'Remover artigo (futuro)',potion:'Beber poção',food:'Comer (futuro)',scroll:'Pergaminho (futuro)',magic:'Magia',xp:'Experiência',level:'Subir de nível',damage:'Receber dano',heal:'Recuperar vida',map:'Mapa',discover:'Descobrir local (futuro)',save:'Confirmação',page:'Mudar menu'};
+const fallback={receive:'coin',spend:'coin',armorOff:'armor',swordOff:'sword',shield:'armor',shieldOff:'armor',accessory:'bag',accessoryOff:'bag',inventory:'bag',add:'bag',remove:'bag',food:'potion',scroll:'magic',xp:'magic',heal:'magic',discover:'map'};
+let fxScope='character',fxType='sword',fxEpoch=0;
+const fxPlayers=new Set();
+function stopEffects(){fxEpoch++;for(const p of fxPlayers){p.pause();p.release();}}
+function fxConfig(scope,type){return audio.fx?.[scope]?.[type];}
+function resolveEffect(scope,type){const c=fxConfig(scope,type);if(c&&c.mode!=='inherit')return c;return fxConfig('general',type)||{mode:'original',volume:100};}
+function playEffect(type,scope=profileKey(),preview=false){
+ if(!preview&&!audio.enabled)return;
+ const c=resolveEffect(scope?'char:'+scope:'general',type),v=Math.max(0,Math.min(1,Number(c.volume??100)/100))*audio.effects;
+ if(c.mode==='silent'||!v)return;
+ if(c.mode==='custom'&&c.key){const epoch=fxEpoch;load(c.key).then(file=>{if(epoch!==fxEpoch||(!preview&&!audio.enabled))return;if(!(file instanceof Blob))throw Error('Ficheiro indisponível');const url=URL.createObjectURL(file),p=new Audio(url);p.volume=v;p.release=()=>{URL.revokeObjectURL(url);fxPlayers.delete(p);};p.onended=p.release;p.onerror=p.release;fxPlayers.add(p);p.play().catch(()=>{p.release();notify('Não foi possível reproduzir o efeito.');});}).catch(()=>notify('Efeito personalizado indisponível.'));return;}
+ const old=audio.enabled;try{if(preview)audio.enabled=true;originalSound(fallback[type]||type,v);}finally{audio.enabled=old;}
+}
+function sound(type){playEffect(type);}
+function effectsPanel(){
+ const section=document.createElement('section'),scope=fxScope==='general'||!profileKey()?'general':'char:'+profileKey(),c=fxConfig(scope,fxType)||{mode:scope==='general'?'original':'inherit',volume:100};
+ section.innerHTML=`<h3>🔊 Ecos dos Aventureiros</h3><label>Perfil</label><select id="fxScope"><option value="character">Personagem selecionada</option><option value="general">Campanha geral</option></select><label>Ação</label><select id="fxType">${Object.entries(effectLabels).map(([k,t])=>`<option value="${k}">${safe(t)}</option>`).join('')}</select><label>Fonte</label><select id="fxMode">${scope==='general'?'':'<option value="inherit">Herdar campanha</option>'}<option value="original">Original</option><option value="custom">Personalizado</option><option value="silent">Sem som</option></select><label>Volume individual (%)</label><input id="fxVolume" type="number" min="0" max="100" value="${Number(c.volume??100)}"><p>${safe(c.name||'Nenhum ficheiro próprio')}</p><label>Importar som (até 5 MB)</label><input id="fxFile" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac"><button id="fxSave">Guardar efeito</button><button id="fxPreview">Experimentar efeito guardado</button><button id="fxReset" class="secondary">Repor efeito</button><p class="atlas-muted">As ações futuras já podem ser configuradas e experimentadas. O volume geral multiplica o individual.</p>`;
+ app.appendChild(section);el('fxScope').value=fxScope;el('fxType').value=fxType;el('fxMode').value=c.mode;
+ el('fxScope').onchange=e=>{fxScope=e.target.value;audioPage();};el('fxType').onchange=e=>{fxType=e.target.value;audioPage();};
+ el('fxPreview').onclick=()=>playEffect(fxType,scope==='general'?'':profileKey(),true);
+ async function removeBlob(key){if(!key)return;const d=await storage;await new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').delete(key);t.oncomplete=ok;t.onabort=()=>no(t.error);});}
+ el('fxSave').onclick=async()=>{const b=el('fxSave'),type=fxType,mode=el('fxMode').value,f=el('fxFile').files[0],volume=Math.max(0,Math.min(100,Number(el('fxVolume').value)||0));b.disabled=true;let key=c.key,name=c.name;try{if(mode==='custom'&&f){if(!f.size||f.size>5*1024*1024||(!f.type.startsWith('audio/')&&!/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(f.name)))throw Error('Seleciona áudio válido até 5 MB.');key='fx_'+id();await store(key,f);name=f.name;}if(mode==='custom'&&!key)throw Error('Seleciona um ficheiro.');audio.fx??={};audio.fx[scope]??={};audio.fx[scope][type]={mode,volume,...(mode==='custom'?{key,name}:{})};try{localStorage.setItem(audioKey,JSON.stringify(audio));}catch(e){audio.fx[scope][type]=c;if(key!==c.key)await removeBlob(key);throw e;}if(c.key&&(mode!=='custom'||key!==c.key))await removeBlob(c.key);if(page==='Áudio')audioPage();notify('✓ Efeito guardado');}catch(e){alert(e.message);}finally{b.disabled=false;}};
+ el('fxReset').onclick=async()=>{if(!confirm('Repor este efeito?'))return;try{if(audio.fx?.[scope]){delete audio.fx[scope][fxType];try{localStorage.setItem(audioKey,JSON.stringify(audio));}catch(e){audio.fx[scope][fxType]=c;throw e;}await removeBlob(c.key);}audioPage();}catch(e){alert(e.message);}};
+}
+
+function originalSound(type,volume){
   if(!audio.enabled) return;
-  const v=audio.effects*0.15;
+  const v=volume*0.15;
 
   switch(type){
 
@@ -487,8 +514,10 @@ function audioPage(){
   </section>`;
 
   musicPanel();
+  effectsPanel();
   el("audioToggle").onclick=()=>{
     audio.enabled=!audio.enabled;
+  if(!audio.enabled)stopEffects();
   paused=false;
     saveAudio();
 
@@ -563,7 +592,7 @@ document.addEventListener("click",event=>{
   const p=b.dataset.page;
 
   if(p){
-    sound(p==="Inventário"?"bag":
+    sound(p==="Inventário"?"inventory":
       p==="Carteira"?"coin":
       p==="Atlas"?"map":"page");
     return;
@@ -573,18 +602,18 @@ document.addEventListener("click",event=>{
     const c=character();
     const item=c?.items[Number(b.dataset.equip)];
 
-    sound(item?.type==="Armadura"?"armor":
-      item?.type==="Arma"?"sword":"bag");
+    const kind=item?.type==="Armadura"?"armor":item?.type==="Arma"?"sword":item?.type==="Escudo"?"shield":"accessory";
+    sound(kind+(item?.equipped?"Off":""));
     return;
   }
 
+  if(b.id==="moneySave"){const c=character();let up=false,down=false;Object.values(c?.coins||{}).forEach((v,i)=>{const n=Number(el("coin"+i)?.value);if(n>v)up=true;if(n<v)down=true;});if(up)sound("receive");if(down)sound("spend");return;}
   const effects={
-    moneySave:"coin",
     levelup:"level",
-    xpadd:"magic",
+    xpadd:"xp",
     damage:"damage",
-    heal:"magic",
-    addItem:"bag"
+    heal:"heal",
+    addItem:"add"
   };
 
   if(effects[b.id]) sound(effects[b.id]);
@@ -1365,6 +1394,7 @@ audioButton.title="Ativar ou silenciar áudio";
 
 audioButton.onclick=()=>{
   audio.enabled=!audio.enabled;
+  if(!audio.enabled)stopEffects();
   paused=false;
 
   if(audio.enabled){
