@@ -1,0 +1,27 @@
+const CACHE = 'grimorio-shell-0552-v1';
+const ROOT = new URL('./', self.location.href);
+const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations'].map(n=>'motor-052/js/'+n+'.js')];
+const urls = paths.map(p=>new URL(p,ROOT).href);
+const index = urls[0];
+self.addEventListener('install', event=>{
+ event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));
+ })());
+});
+self.addEventListener('activate',event=>{
+ event.waitUntil(self.clients.claim());
+});
+self.addEventListener('fetch',event=>{
+ const req=event.request;
+ if(req.method!=='GET')return;
+ const url=new URL(req.url);
+ if(url.origin!==ROOT.origin)return;
+ const home=req.mode==='navigate' && (url.pathname===ROOT.pathname || url.pathname===new URL(index).pathname);
+ if(!home && !urls.includes(url.href))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  const saved=await cache.match(home?index:req);
+  return saved || fetch(req);
+ })());
+});
