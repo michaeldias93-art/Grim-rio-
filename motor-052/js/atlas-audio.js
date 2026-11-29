@@ -15,6 +15,15 @@ let musicTimer;
 let musicPlayer;
 let musicURL;
 let musicIndex = 0;
+let musicGeneration=0, trackIndex=0, paused=false, lastProfile=null;
+const library=()=>Array.isArray(audio.library)?audio.library:[];
+const profileKey=()=>String(character()?.id||'');
+function profile(){return audio.profiles?.[profileKey()]||audio.general||{tracks:[],mode:'legacy',shuffle:false,repeat:'all',volume:null};}
+function editableProfile(){if(!audio.general)audio.general={tracks:[],mode:'legacy',shuffle:false,repeat:'all',volume:null};if(!audio.profiles)audio.profiles={};return el('musicScope')?.value==='general'||!profileKey()?audio.general:(audio.profiles[profileKey()]??=JSON.parse(JSON.stringify(audio.general)));}
+let scope='character';
+function playlist(){return (profile().tracks||[]).filter(k=>library().some(t=>t.id===k));}
+function musicVolume(){return Math.max(0,Math.min(1,Number(profile().volume??audio.music)||0));}
+
 let audio = {
   enabled:false,
   music:0.25,
@@ -310,6 +319,7 @@ const melodies={
 };
 
 function stopMusic(){
+  musicGeneration++;
   clearInterval(musicTimer);
   musicTimer=null;
 
@@ -326,8 +336,25 @@ function stopMusic(){
 
 async function startMusic(){
   stopMusic();
-
-  if(!audio.enabled || audio.music<=0) return;
+  const generation=musicGeneration;
+  if(!audio.enabled || paused || musicVolume()<=0) return;
+  const p=profile();
+  if(p.mode==='playlist'){
+    const list=playlist();
+    if(!list.length){notify('Adiciona músicas à lista ativa.');return;}
+    trackIndex=(trackIndex+list.length)%list.length;
+    try{
+      const file=await load('music_track_'+list[trackIndex]);
+      if(generation!==musicGeneration)return;
+      if(!(file instanceof Blob))throw Error('Música não encontrada');
+      musicURL=URL.createObjectURL(file);musicPlayer=new Audio(musicURL);
+      musicPlayer.volume=musicVolume();musicPlayer.loop=p.repeat==='one';
+      musicPlayer.onended=()=>{if(generation!==musicGeneration)return;if(p.repeat==='none'&&trackIndex===list.length-1){paused=true;stopMusic();return;}nextTrack(1);};
+      await musicPlayer.play();
+      notify('♫ '+(library().find(t=>t.id===list[trackIndex])?.name||'Música'));
+    }catch(e){if(generation===musicGeneration){stopMusic();notify('Não foi possível reproduzir. Toca em Reproduzir.');}}
+    return;
+  }
 
   if(audio.theme==="Personalizado"){
     try{
@@ -337,13 +364,12 @@ async function startMusic(){
         return;
       }
 
-      if(!audio.enabled ||
-         audio.theme!=="Personalizado") return;
+      if(generation!==musicGeneration || !audio.enabled || audio.theme!=="Personalizado") return;
 
       musicURL=URL.createObjectURL(file);
       musicPlayer=new Audio(musicURL);
       musicPlayer.loop=true;
-      musicPlayer.volume=audio.music;
+      musicPlayer.volume=musicVolume();
 
       await musicPlayer.play();
     }catch(e){
@@ -358,7 +384,7 @@ async function startMusic(){
   const play=()=>{
     if(!audio.enabled) return;
     const f=notes[musicIndex++%notes.length];
-    const v=audio.music*0.09;
+    const v=musicVolume()*0.09;
     tone(f,1.8,v,"sine");
     tone(f/2,2.1,v*0.4,"sine");
     tone(f*1.5,1.4,v*0.25,"triangle");
@@ -379,6 +405,29 @@ function saveAudio(){
   }
 }
 
+function nextTrack(delta){const list=playlist();if(!list.length)return;trackIndex=profile().shuffle&&profile().repeat!=='none'&&list.length>1&&delta>0?(trackIndex+1+Math.floor(Math.random()*(list.length-1)))%list.length:(trackIndex+delta+list.length)%list.length;paused=false;startMusic();}
+function musicPanel(){
+ const section=document.createElement('section');
+ const p=scope==='general'||!profileKey()?(audio.general||{}):(audio.profiles?.[profileKey()]||audio.general||{});
+ section.innerHTML=`<h3>♫ Biblioteca musical</h3><p>Perfil ativo: ${safe(character()?.name||'Campanha')}</p>
+ <label>Editar perfil</label><select id="musicScope"><option value="character">Personagem selecionada</option><option value="general">Campanha geral</option></select>
+ <label>Fonte musical</label><select id="playlistMode"><option value="legacy">Ambientes originais</option><option value="playlist">Lista personalizada</option></select>
+ <label>Importar músicas (até 25 MB por ficheiro)</label><input id="playlistFiles" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac" multiple><button id="playlistImport">Importar músicas</button>
+ <div>${library().map(t=>`<p><label><input type="checkbox" data-track="${safe(t.id)}" ${(p.tracks||[]).includes(t.id)?'checked':''}> ${safe(t.name)}</label><button class="secondary" data-track-delete="${safe(t.id)}">Eliminar da biblioteca</button></p>`).join('')||'Biblioteca vazia.'}</div>
+ <label>Repetição</label><select id="playlistRepeat"><option value="all">Toda a lista</option><option value="one">Uma música</option><option value="none">Sem repetição</option></select>
+ <label><input type="checkbox" id="playlistShuffle" ${p.shuffle?'checked':''}> Reprodução aleatória</label>
+ <label>Volume do perfil (vazio = geral)</label><input id="playlistVolume" type="number" min="0" max="100" placeholder="Volume geral" value="${p.volume==null?'':Math.round(p.volume*100)}">
+ <button id="playlistSave">Guardar perfil</button><button id="playlistInherit" class="secondary">Usar perfil da campanha</button>
+ <div class="atlas-toolbar"><button id="playlistPrev">⏮</button><button id="playlistPlay">▶ Reproduzir</button><button id="playlistPause">⏸ Pausa</button><button id="playlistNext">⏭</button></div><p class="atlas-muted">Os controlos reproduzem o perfil ativo, não necessariamente o perfil em edição. Os ficheiros ficam neste dispositivo.</p>`;
+ app.appendChild(section);el('musicScope').value=scope;el('playlistMode').value=p.mode||'legacy';el('playlistRepeat').value=p.repeat||'all';
+ el('musicScope').onchange=e=>{scope=e.target.value;audioPage();};
+ function saveProfile(){const q=editableProfile();q.mode=el('playlistMode').value;q.tracks=[...section.querySelectorAll('[data-track]:checked')].map(x=>x.dataset.track);q.repeat=el('playlistRepeat').value;q.shuffle=el('playlistShuffle').checked;const v=el('playlistVolume').value;q.volume=v===''?null:Math.max(0,Math.min(100,Number(v)||0))/100;saveAudio();}
+ el('playlistSave').onclick=()=>{saveProfile();trackIndex=0;paused=false;startMusic();notify('✓ Perfil guardado');};
+ el('playlistInherit').onclick=()=>{if(!profileKey())return;if(audio.profiles)delete audio.profiles[profileKey()];saveAudio();trackIndex=0;startMusic();audioPage();};
+ el('playlistImport').onclick=async()=>{const files=[...el('playlistFiles').files];if(!files.length)return alert('Seleciona músicas.');saveProfile();const q=editableProfile();audio.library=library();const b=el('playlistImport');b.disabled=true;let errors=[];for(const f of files){try{if(!f.size||f.size>25*1024*1024)throw Error('Limite de 25 MB');if(!f.type.startsWith('audio/')&&!/\.(mp3|ogg|wav|m4a|aac|flac)$/i.test(f.name))throw Error('Formato inválido');const k=id();await store('music_track_'+k,f);audio.library.push({id:k,name:f.name});q.tracks.push(k);saveAudio();}catch(e){errors.push(f.name+': '+e.message);}}q.mode='playlist';saveAudio();if(page==='Áudio')audioPage();if(errors.length)alert(errors.join('\n'));};
+ section.querySelectorAll('[data-track-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Eliminar esta música de todas as listas?'))return;const k=b.dataset.trackDelete;try{const d=await storage;await new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').delete('music_track_'+k);t.oncomplete=ok;t.onabort=()=>no(t.error);});audio.library=library().filter(t=>t.id!==k);for(const q of [audio.general,...Object.values(audio.profiles||{})])if(q)q.tracks=(q.tracks||[]).filter(x=>x!==k);saveAudio();trackIndex=0;startMusic();audioPage();}catch(e){alert(e.message);}});
+ el('playlistPlay').onclick=()=>{audio.enabled=true;paused=false;context();saveAudio();startMusic();};el('playlistPause').onclick=()=>{paused=true;stopMusic();};el('playlistPrev').onclick=()=>nextTrack(-1);el('playlistNext').onclick=()=>nextTrack(1);
+}
 function audioPage(){
   app.innerHTML=`
   <section>
@@ -388,7 +437,7 @@ function audioPage(){
       ${audio.enabled?"Desativar":"Ativar"} áudio
     </button>
 
-    <label>Ambiente musical</label>
+    <label>Ambiente musical original (quando o perfil usa ambientes originais)</label>
     <select id="audioTheme">
       ${[...Object.keys(melodies),"Personalizado"]
       .map(t=>`<option ${t===audio.theme?"selected":""}>
@@ -437,8 +486,10 @@ function audioPage(){
     </div>
   </section>`;
 
+  musicPanel();
   el("audioToggle").onclick=()=>{
     audio.enabled=!audio.enabled;
+  paused=false;
     saveAudio();
 
     if(audio.enabled){
@@ -460,7 +511,7 @@ function audioPage(){
   el("musicVolume").oninput=e=>{
     audio.music=Number(e.target.value)/100;
     el("musicValue").textContent=e.target.value+"%";
-    if(musicPlayer) musicPlayer.volume=audio.music;
+    if(musicPlayer) musicPlayer.volume=musicVolume();
     saveAudio();
   };
 
@@ -494,6 +545,7 @@ function audioPage(){
     .forEach(b=>b.onclick=()=>{
       if(!audio.enabled){
         audio.enabled=true;
+        paused=false;
         context();
         startMusic();
         audioPage();
@@ -1267,6 +1319,8 @@ function addPotionButtons(){
 const originalRender=render;
 
 render=function(){
+  const current=profileKey();
+  if(lastProfile!==current){lastProfile=current;trackIndex=0;if(audio.enabled&&!paused)startMusic();}
   if(page==="Atlas" || page==="Áudio"){
     el("nav").innerHTML=[
       "Ficha","Inventário","Carteira",
@@ -1311,6 +1365,7 @@ audioButton.title="Ativar ou silenciar áudio";
 
 audioButton.onclick=()=>{
   audio.enabled=!audio.enabled;
+  paused=false;
 
   if(audio.enabled){
     context();
