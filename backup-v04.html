@@ -1,0 +1,1702 @@
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grimório 0.3</title>
+<style>
+*{box-sizing:border-box}
+:root{--accent:#d5b36c}
+body{margin:0;background:#111217;color:#eee6d8;font:16px system-ui,sans-serif}
+header{text-align:center;padding:24px;background:linear-gradient(135deg,#29251e,#15161d);border-bottom:1px solid var(--accent)}
+h1,h2,h3{font-family:Georgia,serif;color:var(--accent)}
+h1{letter-spacing:5px;margin:0}
+main{max-width:850px;margin:auto;padding:14px 14px 100px}
+section,.panel{background:#202129;border:1px solid #49433a;border-radius:14px;padding:16px;margin:12px 0}
+input,select,textarea,button{font:inherit;border-radius:8px;padding:12px;margin:5px 0;max-width:100%}
+input,select,textarea{width:100%;background:#14151b;color:#eee;border:1px solid #575044}
+button{background:var(--accent);color:#171717;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#30323b;color:#eee;border:1px solid #605745}
+label{display:block;color:#c9c1b4;font-size:13px;margin-top:8px}
+nav{display:flex;position:sticky;top:0;background:#17181e;z-index:5;overflow:auto;padding:6px;gap:6px}
+nav button{flex:1;font-size:13px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{text-align:center;background:#15161c;border:1px solid #514632;border-radius:10px;padding:10px}
+.stat strong{display:block;color:var(--accent);font-size:25px}
+.portrait{width:100%;height:280px;object-fit:cover;border-radius:12px;border:1px solid var(--accent)}
+.itemimg{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.placeholder{background:#15161c;display:grid;place-items:center;min-height:110px;font-size:42px;border-radius:8px}
+.bar{height:12px;background:#39333b;border-radius:10px;overflow:hidden}
+.bar div{height:100%;background:var(--accent)}
+small{color:#aaa}
+.hidden{display:none}
+#status{position:sticky;bottom:0;background:#15161c;color:#b9dfa8;padding:12px;text-align:center;z-index:8}
+</style>
+</head>
+<body>
+<header>
+<h1>GRIMÓRIO</h1>
+<small>Crónicas dos Aventureiros · 0.3</small>
+</header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<div id="status">Pronto</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const app=$("app");
+const attrs=["FOR","DES","CON","INT","SAB","CAR"];
+const key="grimorio_online_v03";
+const zero=()=>[0,0,0,0,0,0];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
+const val=id=>$(id).value;
+const n=id=>num(val(id));
+const options=(arr,selected)=>arr.map(v=>`<option ${v===selected?"selected":""}>${esc(v)}</option>`).join("");
+const xpTable=[0,300,900,2700,6500,14000,23000,34000,48000,64000,85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
+const races=[
+["Humano","",[1,1,1,1,1,1],9],
+["Elfo","Alto elfo",[0,2,0,1,0,0],9],
+["Elfo","Elfo da floresta",[0,2,0,0,1,0],10.5],
+["Elfo","Drow",[0,2,0,0,0,1],9],
+["Anão","Colinas",[0,0,2,0,1,0],7.5],
+["Anão","Montanhas",[2,0,2,0,0,0],7.5],
+["Halfling","Pés-leves",[0,2,0,0,0,1],7.5],
+["Halfling","Robusto",[0,2,1,0,0,0],7.5],
+["Gnomo","Rocha",[0,0,1,2,0,0],7.5],
+["Gnomo","Floresta",[0,1,0,2,0,0],7.5],
+["Draconato","",[2,0,0,0,0,1],9],
+["Tiefling","",[0,0,0,1,0,2],9],
+["Meio-orc","",[2,0,1,0,0,0],9],
+["Meio-elfo","",[0,0,0,0,0,2],9]
+].map((r,i)=>({id:"r"+i,name:r[0],sub:r[1],bonus:r[2],speed:r[3],notes:"",edition:"2014"}));
+const modern=[
+["Humano","",9],["Elfo","Alto elfo",9],
+["Elfo","Elfo da floresta",10.5],
+["Elfo","Drow",9],["Anão","",9],
+["Halfling","",9],["Gnomo","Rocha",9],
+["Gnomo","Floresta",9],["Draconato","",9],
+["Tiefling","Infernal",9],
+["Tiefling","Abissal",9],
+["Tiefling","Ctónico",9],
+["Aasimar","",9],["Goliath","",10.5],
+["Orc","",9]
+].map((r,i)=>({id:"m"+i,name:r[0],sub:r[1],bonus:zero(),speed:r[2],edition:"2024",notes:""}));
+const classes=[
+["Bárbaro",12,"FOR,CON","Berserker",3],
+["Bardo",8,"DES,CAR","Colégio do Conhecimento",3],
+["Clérigo",8,"SAB,CAR","Domínio da Vida",1],
+["Druida",8,"INT,SAB","Círculo da Terra",2],
+["Guerreiro",10,"FOR,CON","Campeão",3],
+["Monge",8,"FOR,DES","Mão Aberta",3],
+["Paladino",10,"SAB,CAR","Juramento de Devoção",3],
+["Patrulheiro",10,"FOR,DES","Caçador",3],
+["Ladino",8,"DES,INT","Ladrão",3],
+["Feiticeiro",6,"CON,CAR","Linhagem Dracónica",1],
+["Bruxo",8,"SAB,CAR","Infernal",1],
+["Mago",6,"INT,SAB","Evocação",2],
+["Artífice",8,"CON,INT","",3]
+].map((c,i)=>({id:"c"+i,name:c[0],die:c[1],saves:c[2],subs:c[3]?[c[3]]:[],unlock:c[4],bonus:zero(),notes:"",edition:"Ambas"}));
+const skills=[
+["Acrobacia",1],["Adestrar animais",4],
+["Arcana",3],["Atletismo",0],
+["Enganação",5],["História",3],
+["Intuição",4],["Intimidação",5],
+["Investigação",3],["Medicina",4],
+["Natureza",3],["Perceção",4],
+["Atuação",5],["Persuasão",5],
+["Religião",3],["Prestidigitação",1],
+["Furtividade",1],["Sobrevivência",4]
+];
+let db={characters:[],races:[],classes:[],guild:{name:"A nossa guilda",gold:0,notes:""},selected:null};
+let page="Ficha",editing=null;
+function status(s){$("status").textContent=s}
+try{
+const saved=localStorage.getItem(key);
+if(saved)db=JSON.parse(saved);
+}catch(e){status("Erro ao recuperar: "+e.message)}
+function save(){
+try{
+localStorage.setItem(key,JSON.stringify(db));
+status("✓ Dados guardados às "+new Date().toLocaleTimeString("pt-PT"));
+return true;
+}catch(e){status("Erro ao guardar: "+e.message);alert("Não foi possível guardar. Exporta uma cópia de segurança.");return false}
+}
+function character(){
+return db.characters.find(c=>c.id===db.selected);
+}
+function raceList(edition){
+return [...races,...modern,...db.races].filter(r=>r.edition===edition||r.edition==="Ambas"||edition==="Homebrew");
+}
+function classList(edition){
+return [...classes,...db.classes].filter(c=>c.edition==="Ambas"||c.edition===edition||edition==="Homebrew");
+}
+function fresh(){
+return {id:uid(),name:"",type:"Aventureiro",edition:"2014",race:"r0",cls:"c4",sub:"",level:1,xp:0,base:[15,14,13,12,10,8],origin:zero(),hp:null,hpOverride:"",acOverride:"",speedOverride:"",portrait:"",accent:"#d5b36c",items:[],coins:{Platina:0,Ouro:0,Prata:0,Cobre:0,Electro:0},skills:{},notes:"",background:""};
+}
+function calc(c){
+const r=[...races,...modern,...db.races].find(r=>r.id===c.race);
+const cl=[...classes,...db.classes].find(r=>r.id===c.cls);
+const equipped=c.items.filter(i=>i.equipped&&i.qty>0);
+const scores=c.base.map((b,i)=>num(b)+num(r?.bonus?.[i])+num(cl?.bonus?.[i])+num(c.origin?.[i])+equipped.reduce((s,it)=>s+num(it.bonus?.[i]),0));
+const mods=scores.map(v=>Math.floor((v-10)/2));
+const prof=2+Math.floor((c.level-1)/4);
+const die=cl?.die||8;
+const autoHP=Math.max(1,die+mods[2])+(c.level-1)*Math.max(1,Math.floor(die/2)+1+mods[2]);
+const hp=c.hpOverride!==""?Math.max(1,num(c.hpOverride)):autoHP;
+const ac=10+mods[1]+equipped.reduce((s,i)=>s+num(i.ac),0);
+return {r,cl,scores,mods,prof,hp,ac:c.acOverride!==""?num(c.acOverride):ac,speed:c.speedOverride!==""?num(c.speedOverride):r?.speed||9};
+}
+function signed(n){return (n>=0?"+":"")+n}
+function img(src,cls,icon){
+return src&&/^data:image\/(jpeg|png|webp);base64,/.test(src)?`<img class="${cls}" src="${esc(src)}">`:`<div class="placeholder">${icon}</div>`;
+}
+function imageFile(file){
+return new Promise((resolve,reject)=>{
+if(!file)return resolve(null);
+const reader=new FileReader();
+reader.onerror=reject;
+reader.onload=()=>{
+const im=new Image();
+im.onerror=()=>reject(new Error("Imagem inválida"));
+im.onload=()=>{
+const scale=Math.min(1,600/Math.max(im.width,im.height));
+const canvas=document.createElement("canvas");
+canvas.width=Math.max(1,Math.round(im.width*scale));
+canvas.height=Math.max(1,Math.round(im.height*scale));
+canvas.getContext("2d").drawImage(im,0,0,canvas.width,canvas.height);
+resolve(canvas.toDataURL("image/jpeg",0.7));
+};
+im.src=reader.result;
+};
+reader.readAsDataURL(file);
+});
+}
+function btn(id,fn){$(id).onclick=fn}
+function go(p){page=p;render()}
+function render(){
+const c=character();
+document.documentElement.style.setProperty("--accent",c?.accent||"#d5b36c");
+$("nav").innerHTML=["Ficha","Inventário","Carteira","Guilda","Homebrew","Mais"].map(p=>`<button data-page="${p}" class="${page===p?"":"secondary"}">${p}</button>`).join("");
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
+if(page==="Homebrew")return library();
+if(page==="Guilda")return guild();
+if(page==="Mais")return settings();
+if(page==="Editar")return edit(editing);
+if(!c||page==="Ficha")return sheet();
+if(page==="Inventário")return inventory(c);
+if(page==="Carteira")return wallet(c);
+}
+function sheet(){
+const c=character();
+app.innerHTML=`<label>Selecionar personagem</label><select id="choose"><option value="">Escolher...</option>${db.characters.map(x=>`<option value="${esc(x.id)}" ${x.id===db.selected?"selected":""}>${esc(x.name)} · ${esc(x.type)}</option>`).join("")}</select><button id="new">+ Nova personagem</button><div id="sheet"></div>`;
+btn("new",()=>{editing=fresh();go("Editar")});
+$("choose").onchange=()=>{db.selected=val("choose");save();render()};
+if(!c){$("sheet").innerHTML="<section>Cria o teu primeiro aventureiro.</section>";return}
+const d=calc(c);
+const hp=Math.max(0,Math.min(d.hp,c.hp??d.hp));
+const next=xpTable[c.level];
+const start=xpTable[c.level-1]||0;
+const progress=next?Math.max(0,Math.min(100,(c.xp-start)/(next-start)*100)):100;
+$("sheet").innerHTML=`<section>${img(c.portrait,"portrait","⚔️")}<h2>${esc(c.name)}</h2><p>${esc(d.r?.name||"")} ${esc(d.r?.sub||"")} · ${esc(d.cl?.name||"")} ${esc(c.sub)} · Nível ${c.level}</p><small>Regras ${esc(c.edition)}</small><h3>Vida: ${hp}/${d.hp}</h3><div class="bar"><div style="width:${hp/d.hp*100}%;background:#b24c4c"></div></div><div class="grid"><button id="damage">− Dano</button><button id="heal">+ Cura</button></div><h3>XP: ${c.xp} / ${next??"Máximo"}</h3><div class="bar"><div style="width:${progress}%"></div></div><button id="xpadd">+ Experiência</button><button id="levelup" class="secondary">Subir nível</button></section>
+<div class="stats">${attrs.map((a,i)=>`<div class="stat"><small>${a}</small><strong>${d.scores[i]}</strong>${signed(d.mods[i])}</div>`).join("")}</div>
+<section class="grid"><div>Armadura <h2>${d.ac}</h2></div><div>Proficiência <h2>+${d.prof}</h2></div><div>Iniciativa <h2>${signed(d.mods[1])}</h2></div><div>Velocidade <h2>${d.speed} m</h2></div></section>
+<section><h3>Salvaguardas</h3>${attrs.map((a,i)=>`<p>${a}: ${signed(d.mods[i]+((d.cl?.saves||"").split(",").includes(a)?d.prof:0))}</p>`).join("")}<h3>Perícias</h3>${skills.map(([s,i])=>`<label>${s}: ${signed(d.mods[i]+d.prof*num(c.skills[s]))}</label><select data-skill="${esc(s)}">${["Sem proficiência","Proficiência","Especialização"].map((x,j)=>`<option value="${j}" ${num(c.skills[s])===j?"selected":""}>${x}</option>`).join("")}</select>`).join("")}</section>
+<section><h3>História e habilidades</h3><p>${esc(c.notes)}</p><p>${esc(d.r?.notes||"")}</p><p>${esc(d.cl?.notes||"")}</p></section><button id="edit">Editar personagem</button>`;
+btn("edit",()=>{editing=JSON.parse(JSON.stringify(c));go("Editar")});
+function changeHP(sign){
+const v=prompt("Quantidade de pontos de vida","1");
+if(v===null)return;
+c.hp=Math.max(0,Math.min(d.hp,hp+sign*Math.max(0,num(v))));save();render();
+}
+btn("damage",()=>changeHP(-1));
+btn("heal",()=>changeHP(1));
+btn("xpadd",()=>{const v=prompt("XP a adicionar","100");if(v===null)return;c.xp=Math.max(0,c.xp+num(v));save();render()});
+btn("levelup",()=>{if(c.level<20){c.level++;save();render()}});
+document.querySelectorAll("[data-skill]").forEach(el=>el.onchange=()=>{c.skills[el.dataset.skill]=num(el.value);save();render()});
+}
+function edit(c){
+app.innerHTML=`<section><h2>Editar personagem</h2>
+<label>Nome</label><input id="name" value="${esc(c.name)}">
+<label>Tipo</label><select id="type">${options(["Aventureiro","NPC","Familiar","Invocação","Companheiro"],c.type)}</select>
+<label>Regras</label><select id="edition">${options(["2014","2024","Homebrew"],c.edition)}</select>
+<label>Raça / Sub-raça</label><select id="race"></select>
+<label>Classe</label><select id="cls"></select>
+<label>Subclasse</label><select id="sub"></select>
+<label>Antecedente</label><input id="background" value="${esc(c.background)}">
+<div class="grid"><div><label>Nível</label><input type="number" id="level" min="1" max="20" value="${c.level}"></div><div><label>XP</label><input type="number" id="xp" min="0" value="${c.xp}"></div></div>
+<h3>Atributos base</h3><div class="stats">${attrs.map((a,i)=>`<div><label>${a}</label><input id="base${i}" type="number" value="${c.base[i]}"><label>Bónus de origem / extra</label><input id="origin${i}" type="number" value="${c.origin[i]}"></div>`).join("")}</div>
+<div id="preview"></div>
+<h3>Valores manuais (opcionais)</h3>
+<label>PV máximos</label><input id="hpOverride" type="number" value="${esc(c.hpOverride)}">
+<label>Classe de armadura</label><input id="acOverride" type="number" value="${esc(c.acOverride)}">
+<label>Velocidade</label><input id="speedOverride" type="number" value="${esc(c.speedOverride)}">
+<label>Retrato</label><input id="portrait" type="file" accept="image/*">
+<label>Cor do tema</label><input id="accent" type="color" value="${esc(c.accent)}">
+<label>História, habilidades e notas</label><textarea id="notes">${esc(c.notes)}</textarea>
+<button id="saveChar">Guardar personagem</button><button id="cancel" class="secondary">Cancelar</button></section>`;
+function subs(selected){
+const cl=classList(val("edition")).find(x=>x.id===val("cls"));
+const unlock=val("edition")==="2024"?3:cl?.unlock||3;
+$("sub").innerHTML='<option value="">Sem subclasse</option>'+(n("level")>=unlock?options(cl?.subs||[],selected):"");
+}
+function lists(){
+const edition=val("edition");
+$("race").innerHTML=raceList(edition).map(r=>`<option value="${esc(r.id)}" ${r.id===c.race?"selected":""}>${esc(r.name)}${r.sub?" — "+esc(r.sub):""}</option>`).join("");
+$("cls").innerHTML=classList(edition).map(r=>`<option value="${esc(r.id)}" ${r.id===c.cls?"selected":""}>${esc(r.name)}</option>`).join("");
+subs(c.sub);
+}
+function read(){
+return {...c,name:val("name").trim(),type:val("type"),edition:val("edition"),race:val("race"),cls:val("cls"),sub:val("sub"),level:Math.max(1,Math.min(20,Math.floor(n("level")))),xp:Math.max(0,n("xp")),base:attrs.map((a,i)=>n("base"+i)),origin:attrs.map((a,i)=>n("origin"+i)),background:val("background"),notes:val("notes"),hpOverride:val("hpOverride"),acOverride:val("acOverride"),speedOverride:val("speedOverride"),accent:val("accent")};
+}
+function preview(){
+const d=calc(read());
+$("preview").innerHTML=`<h3>Resultado automático</h3><div class="stats">${attrs.map((a,i)=>`<div class="stat">${a}<strong>${d.scores[i]}</strong>${signed(d.mods[i])}</div>`).join("")}</div><p>PV: ${d.hp} · CA: ${d.ac} · Proficiência: +${d.prof} · Velocidade: ${d.speed} m</p>`;
+}
+lists();preview();
+$("edition").onchange=()=>{lists();preview()};
+$("cls").onchange=()=>{subs("");preview()};
+$("level").oninput=()=>{subs(val("sub"));preview()};
+app.querySelectorAll("input,select").forEach(el=>el.addEventListener("change",preview));
+btn("cancel",()=>go("Ficha"));
+btn("saveChar",async()=>{
+const x=read();
+if(!x.name)return alert("Introduz o nome.");
+$("saveChar").disabled=true;
+try{
+const photo=await imageFile($("portrait").files[0]);
+if(photo)x.portrait=photo;
+const old=db.characters.findIndex(y=>y.id===x.id);
+if(old<0)db.characters.push(x);else db.characters[old]=x;
+db.selected=x.id;
+if(save())go("Ficha");
+}catch(e){alert(e.message)}
+finally{if($("saveChar"))$("saveChar").disabled=false}
+});
+}
+function inventory(c){
+app.innerHTML=`<h2>Mochila de ${esc(c.name)}</h2><button id="addItem">+ Novo objeto</button><div class="grid">${c.items.map((it,i)=>`<section>${img(it.image,"itemimg","🎒")}<h3>${esc(it.name)}</h3><small>${esc(it.type)} · ${esc(it.rarity)}</small><p>Quantidade: ${it.qty}</p><p>${esc(it.notes)}</p><button data-equip="${i}">${it.equipped?"Desequipar":"Equipar"}</button><button class="secondary" data-item="${i}">Editar</button></section>`).join("")}</div><div id="itemEditor"></div>`;
+btn("addItem",()=>itemEditor(c,-1));
+document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>itemEditor(c,num(b.dataset.item)));
+document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{const it=c.items[num(b.dataset.equip)];it.equipped=!it.equipped;save();render()});
+}
+function itemEditor(c,i){
+const it=c.items[i]||{name:"",type:"Arma",rarity:"Comum",qty:1,notes:"",image:"",bonus:zero(),ac:0,equipped:false};
+$("itemEditor").innerHTML=`<section><h3>Editar objeto</h3><label>Nome</label><input id="iname" value="${esc(it.name)}"><label>Categoria</label><select id="itype">${options(["Arma","Armadura","Poção","Acessório","Pergaminho","Material","Outro"],it.type)}</select><label>Raridade</label><select id="rarity">${options(["Comum","Incomum","Raro","Muito raro","Lendário","Artefacto"],it.rarity)}</select><label>Quantidade</label><input id="qty" type="number" min="0" value="${it.qty}"><label>Imagem</label><input id="iphoto" type="file" accept="image/*"><label>Descrição, dano e efeitos</label><textarea id="inotes">${esc(it.notes)}</textarea><h3>Bónus quando equipado</h3><div class="stats">${attrs.map((a,j)=>`<div><label>${a}</label><input id="ib${j}" type="number" value="${it.bonus[j]}"></div>`).join("")}</div><label>Bónus adicional de CA</label><input id="iac" type="number" value="${it.ac}"><button id="isave">Guardar objeto</button>${i>=0?'<button id="idelete" class="secondary">Eliminar</button>':""}</section>`;
+$("itemEditor").scrollIntoView();
+btn("isave",async()=>{
+if(!val("iname").trim())return alert("Introduz um nome.");
+$("isave").disabled=true;
+try{
+const x={...it,name:val("iname").trim(),type:val("itype"),rarity:val("rarity"),qty:Math.max(0,Math.floor(n("qty"))),notes:val("inotes"),bonus:attrs.map((a,j)=>n("ib"+j)),ac:n("iac")};
+const photo=await imageFile($("iphoto").files[0]);
+if(photo)x.image=photo;
+if(i<0)c.items.push(x);else c.items[i]=x;
+if(save())render();
+}catch(e){alert(e.message)}
+finally{if($("isave"))$("isave").disabled=false}
+});
+if(i>=0)btn("idelete",()=>{if(confirm("Eliminar objeto?")){c.items.splice(i,1);save();render()}});
+}
+function wallet(c){
+app.innerHTML=`<h2>Carteira</h2>${Object.entries(c.coins).map(([k,v],i)=>`<section><h3>🪙 ${esc(k)}</h3><input type="number" min="0" id="coin${i}" value="${v}"></section>`).join("")}<button id="moneySave">Guardar carteira</button><button id="newCoin" class="secondary">+ Nova moeda</button>`;
+btn("moneySave",()=>{Object.keys(c.coins).forEach((k,i)=>c.coins[k]=Math.max(0,n("coin"+i)));save();render()});
+btn("newCoin",()=>{const k=prompt("Nome da moeda");if(k&&!(k in c.coins)){c.coins[k]=0;save();render()}});
+}
+function guild(){
+app.innerHTML=`<section><h2>Guilda</h2><label>Nome</label><input id="gname" value="${esc(db.guild.name)}"><label>Ouro coletivo</label><input id="ggold" type="number" value="${db.guild.gold}"><label>Missões e notas</label><textarea id="gnotes">${esc(db.guild.notes)}</textarea><button id="gsave">Guardar guilda</button></section><h2>Membros locais</h2>${db.characters.map(c=>`<section><h3>${esc(c.name)}</h3><p>${esc(c.type)} · Nível ${c.level}</p></section>`).join("")}`;
+btn("gsave",()=>{db.guild={name:val("gname"),gold:Math.max(0,n("ggold")),notes:val("gnotes")};save()});
+}
+function library(){
+app.innerHTML=`<h2>Biblioteca Homebrew</h2><button id="newRace">+ Raça / Sub-raça</button><button id="newClass">+ Classe / Subclasse</button><div id="libEdit"></div><h3>Raças personalizadas</h3>${db.races.map((r,i)=>`<section>${esc(r.name)} — ${esc(r.sub)} <button data-r="${i}">Editar</button></section>`).join("")}<h3>Classes personalizadas</h3>${db.classes.map((c,i)=>`<section>${esc(c.name)} <button data-c="${i}">Editar</button></section>`).join("")}`;
+btn("newRace",()=>libEdit("race",-1));
+btn("newClass",()=>libEdit("class",-1));
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>libEdit("race",num(b.dataset.r)));
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>libEdit("class",num(b.dataset.c)));
+}
+function libEdit(type,i){
+const isRace=type==="race";
+const list=isRace?db.races:db.classes;
+const x=list[i]||{id:uid(),name:"",sub:"",bonus:zero(),speed:9,die:8,subs:[],unlock:3,saves:"",notes:"",edition:"Ambas"};
+$("libEdit").innerHTML=`<section><h3>${isRace?"Raça / Sub-raça":"Classe / Subclasse"}</h3><label>Nome</label><input id="lname" value="${esc(x.name)}"><label>Edição</label><select id="ledition">${options(["Ambas","2014","2024","Homebrew"],x.edition)}</select>${isRace?`<label>Sub-raça</label><input id="lsub" value="${esc(x.sub)}"><label>Velocidade em metros</label><input id="lspeed" type="number" value="${x.speed}">`:`<label>Dado de vida</label><select id="ldie">${options(["6","8","10","12"],String(x.die))}</select><label>Subclasses separadas por vírgulas</label><input id="lsubs" value="${esc(x.subs.join(","))}"><label>Nível de desbloqueio (2014/Homebrew)</label><input id="lunlock" type="number" value="${x.unlock}"><label>Salvaguardas proficientes (ex.: FOR,CON)</label><input id="lsaves" value="${esc(x.saves)}">`}<h3>Modificadores automáticos</h3><div class="stats">${attrs.map((a,j)=>`<div><label>${a}</label><input id="lb${j}" type="number" value="${x.bonus[j]}"></div>`).join("")}</div><label>Habilidades e regras especiais</label><textarea id="lnotes">${esc(x.notes)}</textarea><button id="lsave">Guardar na biblioteca</button></section>`;
+btn("lsave",()=>{
+if(!val("lname").trim())return alert("Introduz um nome.");
+const y={...x,name:val("lname").trim(),edition:val("ledition"),bonus:attrs.map((a,j)=>n("lb"+j)),notes:val("lnotes")};
+if(isRace){y.sub=val("lsub");y.speed=n("lspeed")}
+else{y.die=n("ldie");y.subs=val("lsubs").split(",").map(s=>s.trim()).filter(Boolean);y.unlock=n("lunlock");y.saves=val("lsaves").toUpperCase().replace(/\s/g,"")}
+if(i<0)list.push(y);else list[i]=y;
+if(save())render();
+});
+}
+function settings(){
+app.innerHTML=`<section><h2>Definições</h2><p>Os dados estão guardados neste navegador.</p><button id="export">Exportar cópia de segurança</button><label>Importar cópia da versão 0.3</label><input id="import" type="file" accept=".json"><button id="restore">Importar dados</button><p><small>Modo local. Sem contas ou sincronização.</small></p></section>`;
+btn("export",()=>{
+const url=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));
+const a=document.createElement("a");a.href=url;a.download="grimorio-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+btn("restore",async()=>{
+try{
+const file=$("import").files[0];
+if(!file)return alert("Seleciona um ficheiro.");
+const data=JSON.parse(await file.text());
+if(!Array.isArray(data.characters)||!Array.isArray(data.races)||!Array.isArray(data.classes)||!data.guild)throw new Error("Cópia incompatível");
+if(confirm("Substituir os dados atuais?")){db=data;save();go("Ficha")}
+}catch(e){alert(e.message)}
+});
+}
+render();
+</script>
+  
+<script>
+(() => {
+"use strict";
+
+const atlasKey = "grimorio_atlas_v04";
+const audioKey = "grimorio_audio_v04";
+const el = id => document.getElementById(id);
+let maps = [];
+let currentMap = null;
+let mode = "move";
+let points = [];
+let zoom = 1;
+let audioContext;
+let musicTimer;
+let musicPlayer;
+let musicURL;
+let musicIndex = 0;
+let audio = {
+  enabled:false,
+  music:0.25,
+  effects:0.65,
+  theme:"Arcano"
+};
+
+try {
+  Object.assign(audio, JSON.parse(
+    localStorage.getItem(audioKey) || "{}"
+  ));
+} catch(e) {}
+
+audio.enabled = false;
+
+const storage = new Promise((resolve,reject)=>{
+  const req = indexedDB.open(atlasKey,1);
+  req.onupgradeneeded = () => {
+    req.result.createObjectStore("files");
+  };
+  req.onsuccess = () => resolve(req.result);
+  req.onerror = () => reject(req.error);
+});
+
+async function store(key,value){
+  const database = await storage;
+  return new Promise((resolve,reject)=>{
+    const tx = database.transaction("files","readwrite");
+    tx.objectStore("files").put(value,key);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+async function load(key){
+  const database = await storage;
+  return new Promise((resolve,reject)=>{
+    const req = database.transaction("files")
+      .objectStore("files").get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function notify(message){
+  el("status").textContent = message;
+}
+
+async function saveMaps(){
+  try{
+    await store("maps",maps);
+    notify("✓ Atlas guardado");
+    return true;
+  }catch(e){
+    alert("Erro ao guardar o atlas: "+e.message);
+    return false;
+  }
+}
+
+const safe = value => String(value ?? "")
+  .replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+
+const id = () => Date.now().toString(36)
+  + Math.random().toString(36).slice(2);
+
+const style = document.createElement("style");
+
+style.textContent = `
+.atlas-toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+}
+.atlas-toolbar button{
+  flex:1;
+  font-size:13px;
+}
+.atlas-window{
+  overflow:auto;
+  max-height:65vh;
+  background:#101116;
+  border:1px solid var(--accent);
+  border-radius:12px;
+}
+.atlas-stage{
+  position:relative;
+  line-height:0;
+  min-width:100%;
+}
+.atlas-stage img{
+  display:block;
+  width:100%;
+  user-select:none;
+  -webkit-user-drag:none;
+}
+.atlas-stage svg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+.atlas-card{
+  border:1px solid #66573e;
+  border-radius:12px;
+  padding:12px;
+  margin:10px 0;
+  background:#202129;
+}
+.atlas-card img{
+  width:100%;
+  max-height:190px;
+  object-fit:cover;
+  border-radius:8px;
+}
+.audio-float{
+  position:fixed;
+  right:14px;
+  bottom:65px;
+  z-index:20;
+  width:48px;
+  height:48px;
+  border-radius:50%;
+  box-shadow:0 3px 15px #0008;
+}
+.atlas-muted{
+  font-size:12px;
+  color:#b7afa2;
+}
+`;
+
+document.head.appendChild(style);
+
+/* SISTEMA SONORO */
+
+function context(){
+  if(!audioContext){
+    const AC = window.AudioContext ||
+      window.webkitAudioContext;
+    if(!AC) throw new Error("Áudio indisponível");
+    audioContext = new AC();
+  }
+  if(audioContext.state === "suspended"){
+    audioContext.resume().catch(()=>{});
+  }
+  return audioContext;
+}
+
+function tone(freq,duration,volume,type="sine",delay=0,endFreq=null){
+  if(!audio.enabled || volume<=0) return;
+
+  try{
+    const ctx = context();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t = ctx.currentTime+delay;
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq,t);
+
+    if(endFreq){
+      osc.frequency.exponentialRampToValueAtTime(
+        endFreq,t+duration
+      );
+    }
+
+    gain.gain.setValueAtTime(0.001,t);
+    gain.gain.linearRampToValueAtTime(
+      Math.max(0.001,volume),t+0.02
+    );
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,t+duration
+    );
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t+duration+0.02);
+  }catch(e){}
+}
+
+function noise(duration,volume,frequency=1500,delay=0){
+  if(!audio.enabled || volume<=0) return;
+
+  try{
+    const ctx = context();
+    const length = Math.ceil(ctx.sampleRate*duration);
+    const buffer = ctx.createBuffer(1,length,ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for(let i=0;i<length;i++){
+      data[i]=(Math.random()*2-1)*(1-i/length);
+    }
+
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    source.buffer=buffer;
+    filter.type="bandpass";
+    filter.frequency.value=frequency;
+    filter.Q.value=0.8;
+    gain.gain.value=volume;
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(ctx.currentTime+delay);
+  }catch(e){}
+}
+
+function sound(type){
+  if(!audio.enabled) return;
+  const v=audio.effects*0.15;
+
+  switch(type){
+
+    case "coin":
+      [1300,1850,2400,1600].forEach((f,i)=>{
+        tone(f,0.22,v,"sine",i*0.065);
+      });
+      break;
+
+    case "armor":
+      noise(0.2,v,2600);
+      tone(410,0.24,v,"triangle");
+      tone(810,0.16,v*0.6,"triangle",0.12);
+      noise(0.15,v,1800,0.18);
+      break;
+
+    case "sword":
+      noise(0.32,v,3800);
+      tone(900,0.25,v*0.5,"triangle",0,250);
+      break;
+
+    case "bag":
+      noise(0.18,v,500);
+      noise(0.3,v,900,0.12);
+      break;
+
+    case "potion":
+      [300,480,350,620,400].forEach((f,i)=>{
+        tone(f,0.12,v,"sine",i*0.09,f*1.6);
+      });
+      tone(1700,0.2,v*0.5,"sine",0.48);
+      break;
+
+    case "magic":
+      [392,523,659,784].forEach((f,i)=>{
+        tone(f,0.5,v,"sine",i*0.1);
+      });
+      break;
+
+    case "level":
+      [262,330,392,523,659,784].forEach((f,i)=>{
+        tone(f,0.65,v,"triangle",i*0.12);
+      });
+      break;
+
+    case "damage":
+      noise(0.2,v,180);
+      tone(100,0.22,v,"triangle",0,45);
+      break;
+
+    case "map":
+      noise(0.4,v,1100);
+      noise(0.2,v*0.5,2200,0.15);
+      break;
+
+    case "save":
+      tone(660,0.15,v,"sine");
+      tone(880,0.25,v,"sine",0.12);
+      break;
+
+    default:
+      noise(0.16,v*0.7,1700);
+      noise(0.09,v*0.4,2400,0.12);
+  }
+}
+
+const melodies={
+  "Taberna":[262,330,392,330,294,349,440,349],
+  "Sombrio":[110,131,165,123,110,147,131,98],
+  "Floresta":[392,440,523,659,587,523,440,392],
+  "Batalha":[110,110,147,165,110,196,147,165],
+  "Arcano":[220,330,440,523,392,330,262,196]
+};
+
+function stopMusic(){
+  clearInterval(musicTimer);
+  musicTimer=null;
+
+  if(musicPlayer){
+    musicPlayer.pause();
+    musicPlayer=null;
+  }
+
+  if(musicURL){
+    URL.revokeObjectURL(musicURL);
+    musicURL=null;
+  }
+}
+
+async function startMusic(){
+  stopMusic();
+
+  if(!audio.enabled || audio.music<=0) return;
+
+  if(audio.theme==="Personalizado"){
+    try{
+      const file=await load("music");
+      if(!file){
+        notify("Carrega primeiro uma música.");
+        return;
+      }
+
+      if(!audio.enabled ||
+         audio.theme!=="Personalizado") return;
+
+      musicURL=URL.createObjectURL(file);
+      musicPlayer=new Audio(musicURL);
+      musicPlayer.loop=true;
+      musicPlayer.volume=audio.music;
+
+      await musicPlayer.play();
+    }catch(e){
+      notify("Toca novamente para ativar a música.");
+    }
+    return;
+  }
+
+  const notes=melodies[audio.theme] || melodies.Arcano;
+  musicIndex=0;
+
+  const play=()=>{
+    if(!audio.enabled) return;
+    const f=notes[musicIndex++%notes.length];
+    const v=audio.music*0.09;
+    tone(f,1.8,v,"sine");
+    tone(f/2,2.1,v*0.4,"sine");
+    tone(f*1.5,1.4,v*0.25,"triangle");
+  };
+
+  play();
+
+  musicTimer=setInterval(
+    play,audio.theme==="Batalha"?650:1900
+  );
+}
+
+function saveAudio(){
+  try{
+    localStorage.setItem(audioKey,JSON.stringify(audio));
+  }catch(e){
+    notify("Não foi possível guardar as preferências.");
+  }
+}
+
+function audioPage(){
+  app.innerHTML=`
+  <section>
+    <h2>♫ Ecos do Grimório</h2>
+    <p>Música ambiente e efeitos sonoros.</p>
+    <button id="audioToggle">
+      ${audio.enabled?"Desativar":"Ativar"} áudio
+    </button>
+
+    <label>Ambiente musical</label>
+    <select id="audioTheme">
+      ${[...Object.keys(melodies),"Personalizado"]
+      .map(t=>`<option ${t===audio.theme?"selected":""}>
+      ${t}</option>`).join("")}
+    </select>
+
+    <label>Música: <span id="musicValue">
+      ${Math.round(audio.music*100)}%
+    </span></label>
+    <input id="musicVolume" type="range"
+      min="0" max="100"
+      value="${audio.music*100}">
+
+    <label>Efeitos: <span id="effectsValue">
+      ${Math.round(audio.effects*100)}%
+    </span></label>
+    <input id="effectsVolume" type="range"
+      min="0" max="100"
+      value="${audio.effects*100}">
+
+    <h3>Música personalizada</h3>
+    <input id="musicFile" type="file" accept="audio/*">
+    <button id="uploadMusic">Guardar música</button>
+
+    <p class="atlas-muted">
+      Os ambientes incluídos são melodias sintetizadas.
+      Podes carregar a tua própria música.
+    </p>
+  </section>
+
+  <section>
+    <h3>Experimentar efeitos</h3>
+    <div class="grid">
+      ${[
+        ["coin","🪙 Moedas"],
+        ["armor","🛡️ Armadura"],
+        ["sword","⚔️ Espada"],
+        ["bag","🎒 Mochila"],
+        ["potion","🧪 Poção"],
+        ["magic","✨ Magia"],
+        ["level","🏆 Nível"],
+        ["map","🗺️ Mapa"]
+      ].map(([k,t])=>`
+        <button data-sound="${k}">${t}</button>
+      `).join("")}
+    </div>
+  </section>`;
+
+  el("audioToggle").onclick=()=>{
+    audio.enabled=!audio.enabled;
+    saveAudio();
+
+    if(audio.enabled){
+      context();
+      startMusic();
+    }else{
+      stopMusic();
+    }
+
+    audioPage();
+  };
+
+  el("audioTheme").onchange=e=>{
+    audio.theme=e.target.value;
+    saveAudio();
+    startMusic();
+  };
+
+  el("musicVolume").oninput=e=>{
+    audio.music=Number(e.target.value)/100;
+    el("musicValue").textContent=e.target.value+"%";
+    if(musicPlayer) musicPlayer.volume=audio.music;
+    saveAudio();
+  };
+
+  el("musicVolume").onchange=()=>{
+    if(!musicPlayer) startMusic();
+  };
+
+  el("effectsVolume").oninput=e=>{
+    audio.effects=Number(e.target.value)/100;
+    el("effectsValue").textContent=e.target.value+"%";
+    saveAudio();
+  };
+
+  el("uploadMusic").onclick=async()=>{
+    const file=el("musicFile").files[0];
+    if(!file) return alert("Seleciona uma música.");
+
+    try{
+      await store("music",file);
+      audio.theme="Personalizado";
+      saveAudio();
+      await startMusic();
+      audioPage();
+      notify("✓ Música guardada");
+    }catch(e){
+      alert("Erro: "+e.message);
+    }
+  };
+
+  document.querySelectorAll("[data-sound]")
+    .forEach(b=>b.onclick=()=>{
+      if(!audio.enabled){
+        audio.enabled=true;
+        context();
+        startMusic();
+        audioPage();
+      }
+      sound(b.dataset.sound);
+    });
+}
+
+/* EFEITOS ASSOCIADOS ÀS AÇÕES */
+
+document.addEventListener("click",event=>{
+  const b=event.target.closest("button");
+  if(!b || !audio.enabled) return;
+
+  const p=b.dataset.page;
+
+  if(p){
+    sound(p==="Inventário"?"bag":
+      p==="Carteira"?"coin":
+      p==="Atlas"?"map":"page");
+    return;
+  }
+
+  if(b.hasAttribute("data-equip")){
+    const c=character();
+    const item=c?.items[Number(b.dataset.equip)];
+
+    sound(item?.type==="Armadura"?"armor":
+      item?.type==="Arma"?"sword":"bag");
+    return;
+  }
+
+  const effects={
+    moneySave:"coin",
+    levelup:"level",
+    xpadd:"magic",
+    damage:"damage",
+    heal:"magic",
+    addItem:"bag"
+  };
+
+  if(effects[b.id]) sound(effects[b.id]);
+},true);
+
+/* ATLAS INTERATIVO */
+
+let mapURL=null;
+
+function releaseMapURL(){
+  if(mapURL){
+    URL.revokeObjectURL(mapURL);
+    mapURL=null;
+  }
+}
+
+async function atlasPage(){
+  releaseMapURL();
+  currentMap=null;
+
+  app.innerHTML=`
+  <section>
+    <h2>🗺️ Atlas da campanha</h2>
+    <p>Carrega mapas do teu mundo.</p>
+
+    <label>Nome do mapa</label>
+    <input id="mapName" placeholder="Reino de Valdoria">
+
+    <label>Categoria</label>
+    <select id="mapType">
+      <option>Mundo</option>
+      <option>Continente</option>
+      <option>Reino</option>
+      <option>Região</option>
+      <option>Cidade</option>
+      <option>Masmorra</option>
+      <option>Edifício</option>
+    </select>
+
+    <label>Imagem do mapa</label>
+    <input id="mapFile" type="file" accept="image/*">
+    <button id="mapUpload">+ Adicionar mapa</button>
+  </section>
+
+  <h2>Os teus mapas</h2>
+  <div id="mapList"></div>`;
+
+  el("mapUpload").onclick=async()=>{
+    const file=el("mapFile").files[0];
+    const name=el("mapName").value.trim();
+    const type=el("mapType").value;
+
+    if(!file || !name){
+      return alert("Introduz o nome e seleciona uma imagem.");
+    }
+
+    const button=el("mapUpload");
+    button.disabled=true;
+
+    try{
+      const testURL=URL.createObjectURL(file);
+      const test=new Image();
+
+      try{
+        await new Promise((resolve,reject)=>{
+          test.onload=resolve;
+          test.onerror=()=>reject(
+            new Error("Imagem inválida")
+          );
+          test.src=testURL;
+        });
+      }finally{
+        URL.revokeObjectURL(testURL);
+      }
+
+      const map={
+        id:id(),
+        name,
+        type,
+        markers:[],
+        routes:[],
+        territories:[]
+      };
+
+      await store("image_"+map.id,file);
+      maps.push(map);
+
+      if(await saveMaps()){
+        sound("map");
+        atlasPage();
+      }else{
+        maps.pop();
+      }
+    }catch(e){
+      alert("Erro: "+e.message);
+    }finally{
+      button.disabled=false;
+    }
+  };
+
+  el("mapList").innerHTML=maps.length?
+    maps.map(m=>`
+      <div class="atlas-card">
+        <h3>🗺️ ${safe(m.name)}</h3>
+        <p>${safe(m.type)}</p>
+        <small>
+          ${m.markers.length} locais ·
+          ${m.routes.length} rotas ·
+          ${m.territories.length} territórios
+        </small>
+        <p><button data-openmap="${m.id}">
+          Explorar mapa
+        </button></p>
+      </div>
+    `).join(""):"<p>Ainda não existem mapas.</p>";
+
+  document.querySelectorAll("[data-openmap]")
+    .forEach(b=>b.onclick=()=>{
+      openMap(b.dataset.openmap);
+    });
+}
+
+const markerTypes={
+  "Missão":"📜",
+  "Cidade":"🏘️",
+  "Fortaleza":"🏰",
+  "Guilda":"🚩",
+  "Perigo":"💀",
+  "Tesouro":"💎",
+  "NPC":"👤",
+  "Grupo":"⚔️",
+  "Outro":"📍"
+};
+
+let layers={
+  markers:true,
+  routes:true,
+  territories:true
+};
+
+async function openMap(mapId){
+  currentMap=maps.find(m=>m.id===mapId);
+  if(!currentMap) return;
+
+  const m=currentMap;
+  releaseMapURL();
+
+  try{
+    const file=await load("image_"+m.id);
+    if(!file) throw new Error("Imagem não encontrada.");
+    mapURL=URL.createObjectURL(file);
+  }catch(e){
+    alert(e.message);
+    return;
+  }
+
+  mode="move";
+  points=[];
+  zoom=1;
+
+  app.innerHTML=`
+  <button id="atlasBack" class="secondary">
+    ← Biblioteca de mapas
+  </button>
+
+  <h2>${safe(m.name)}</h2>
+
+  <div class="atlas-toolbar">
+    <button data-mode="move">✋ Mover</button>
+    <button data-mode="marker">📍 Local</button>
+    <button data-mode="route">🛤️ Rota</button>
+    <button data-mode="territory">🚩 Território</button>
+  </div>
+
+  <div class="atlas-toolbar">
+    <button id="zoomOut">− Zoom</button>
+    <button id="zoomIn">+ Zoom</button>
+    <button id="zoomReset">Ajustar</button>
+  </div>
+
+  <p id="mapHint" class="atlas-muted">
+    Desliza para navegar no mapa.
+  </p>
+
+  <div class="atlas-window">
+    <div id="mapStage" class="atlas-stage">
+      <img id="mapImage" src="${mapURL}">
+      <svg id="mapOverlay"
+        viewBox="0 0 1000 1000"
+        preserveAspectRatio="none">
+      </svg>
+    </div>
+  </div>
+
+  <div class="atlas-toolbar">
+    <button id="finishShape">✓ Concluir desenho</button>
+    <button id="undoPoint" class="secondary">
+      Desfazer ponto
+    </button>
+    <button id="cancelShape" class="secondary">
+      Cancelar
+    </button>
+  </div>
+
+  <section>
+    <h3>Camadas</h3>
+    ${[
+      ["markers","Locais e objetivos"],
+      ["routes","Rotas"],
+      ["territories","Territórios"]
+    ].map(([k,t])=>`
+      <button data-layer="${k}">
+        ${layers[k]?"✓":"○"} ${t}
+      </button>
+    `).join("")}
+  </section>
+
+  <div id="mapDetails"></div>
+  <div id="mapEntries"></div>
+
+  <button id="deleteMap" class="secondary">
+    Eliminar mapa
+  </button>`;
+
+  el("atlasBack").onclick=()=>atlasPage();
+
+  document.querySelectorAll("[data-mode]")
+    .forEach(b=>b.onclick=()=>{
+      mode=b.dataset.mode;
+      points=[];
+
+      el("mapOverlay").style.touchAction=
+        mode==="move"?"auto":"none";
+
+      el("mapHint").textContent={
+        move:"Desliza para navegar.",
+        marker:"Toca no local que queres assinalar.",
+        route:"Toca nos pontos da rota e conclui.",
+        territory:"Toca nos vértices da fronteira e conclui."
+      }[mode];
+
+      drawMap();
+    });
+
+  function applyZoom(){
+    el("mapStage").style.width=(zoom*100)+"%";
+  }
+
+  el("zoomIn").onclick=()=>{
+    zoom=Math.min(5,zoom+0.5);
+    applyZoom();
+  };
+
+  el("zoomOut").onclick=()=>{
+    zoom=Math.max(1,zoom-0.5);
+    applyZoom();
+  };
+
+  el("zoomReset").onclick=()=>{
+    zoom=1;
+    applyZoom();
+  };
+
+  document.querySelectorAll("[data-layer]")
+    .forEach(b=>b.onclick=()=>{
+      const k=b.dataset.layer;
+      layers[k]=!layers[k];
+      const label={
+        markers:"Locais e objetivos",
+        routes:"Rotas",
+        territories:"Territórios"
+      }[k];
+
+      b.textContent=(layers[k]?"✓ ":"○ ")+label;
+      drawMap();
+    });
+
+  el("mapOverlay").onclick=e=>{
+    if(mode==="move") return;
+
+    const rect=el("mapOverlay").getBoundingClientRect();
+
+    const p={
+      x:Math.max(0,Math.min(1000,
+        (e.clientX-rect.left)/rect.width*1000)),
+      y:Math.max(0,Math.min(1000,
+        (e.clientY-rect.top)/rect.height*1000))
+    };
+
+    if(mode==="marker"){
+      editMarker({
+        id:id(),
+        x:p.x,
+        y:p.y,
+        name:"",
+        type:"Missão",
+        notes:"",
+        status:"Por descobrir"
+      },true);
+      return;
+    }
+
+    points.push(p);
+    drawMap();
+  };
+
+  el("undoPoint").onclick=()=>{
+    points.pop();
+    drawMap();
+  };
+
+  el("cancelShape").onclick=()=>{
+    points=[];
+    mode="move";
+    el("mapOverlay").style.touchAction="auto";
+    el("mapHint").textContent="Desenho cancelado.";
+    drawMap();
+  };
+
+  el("finishShape").onclick=()=>{
+    if(mode!=="route" && mode!=="territory"){
+      return alert("Seleciona Rota ou Território.");
+    }
+
+    const minimum=mode==="route"?2:3;
+
+    if(points.length<minimum){
+      return alert("Adiciona pelo menos "+minimum+" pontos.");
+    }
+
+    const collection=mode==="route"?
+      "routes":"territories";
+
+    editShape(collection,{
+      id:id(),
+      name:"",
+      notes:"",
+      color:mode==="route"?"#d5b36c":"#459b63",
+      points:points.slice()
+    },true);
+  };
+
+  el("deleteMap").onclick=async()=>{
+    if(!confirm("Eliminar este mapa e todas as marcações?")){
+      return;
+    }
+
+    const old=maps.slice();
+    maps=maps.filter(x=>x.id!==m.id);
+
+    if(await saveMaps()){
+      await store("image_"+m.id,null);
+      atlasPage();
+    }else{
+      maps=old;
+    }
+  };
+
+  drawMap();
+  renderEntries();
+  sound("map");
+}
+
+function drawMap(){
+  const m=currentMap;
+  const svg=el("mapOverlay");
+
+  if(!m || !svg) return;
+
+  const coords=p=>p.map(
+    v=>`${Number(v.x)},${Number(v.y)}`
+  ).join(" ");
+
+  const color=c=>/^#[0-9a-f]{6}$/i.test(c)?
+    c:"#d5b36c";
+
+  let html="";
+
+  if(layers.territories){
+    html+=m.territories.map(t=>`
+      <polygon points="${coords(t.points)}"
+        fill="${color(t.color)}"
+        fill-opacity=".30"
+        stroke="${color(t.color)}"
+        stroke-width="2"
+        vector-effect="non-scaling-stroke"/>
+    `).join("");
+  }
+
+  if(layers.routes){
+    html+=m.routes.map(r=>`
+      <polyline points="${coords(r.points)}"
+        fill="none"
+        stroke="${color(r.color)}"
+        stroke-width="3"
+        stroke-dasharray="7 5"
+        vector-effect="non-scaling-stroke"/>
+    `).join("");
+  }
+
+  if(points.length){
+    html+=`
+      <polyline points="${coords(points)}"
+        fill="none" stroke="#fff"
+        stroke-width="2"
+        vector-effect="non-scaling-stroke"/>
+      ${points.map(p=>`
+        <circle cx="${p.x}" cy="${p.y}"
+          r="7" fill="#d5b36c"/>
+      `).join("")}
+    `;
+  }
+
+  if(layers.markers){
+    html+=m.markers.map(p=>`
+      <g data-pin="${p.id}">
+        <circle cx="${p.x}" cy="${p.y}"
+          r="21" fill="#17181e"
+          stroke="#d5b36c" stroke-width="3"/>
+        <text x="${p.x}" y="${p.y+10}"
+          font-size="29" text-anchor="middle">
+          ${markerTypes[p.type]||"📍"}
+        </text>
+      </g>
+    `).join("");
+  }
+
+  svg.innerHTML=html;
+
+  svg.querySelectorAll("[data-pin]")
+    .forEach(g=>g.onclick=e=>{
+      if(mode!=="move") return;
+      e.stopPropagation();
+
+      const p=m.markers.find(
+        x=>x.id===g.dataset.pin
+      );
+
+      if(p) editMarker(p,false);
+    });
+
+  svg.querySelectorAll("[data-pin]")
+    .forEach(g=>g.style.cursor="pointer");
+}
+
+function editMarker(p,isNew){
+  const m=currentMap;
+
+  el("mapDetails").innerHTML=`
+  <section>
+    <h3>📍 Local e objetivo</h3>
+
+    <label>Nome</label>
+    <input id="pinName" value="${safe(p.name)}">
+
+    <label>Categoria</label>
+    <select id="pinType">
+      ${Object.keys(markerTypes).map(t=>`
+        <option ${p.type===t?"selected":""}>
+          ${t}
+        </option>
+      `).join("")}
+    </select>
+
+    <label>Estado</label>
+    <select id="pinStatus">
+      ${["Por descobrir","Ativo","Concluído",
+      "Falhado"].map(t=>`
+        <option ${p.status===t?"selected":""}>
+          ${t}
+        </option>
+      `).join("")}
+    </select>
+
+    <label>Objetivos, descrição e notas</label>
+    <textarea id="pinNotes">${safe(p.notes)}</textarea>
+
+    <button id="pinSave">Guardar local</button>
+
+    ${isNew?"":`
+      <button id="pinDelete" class="secondary">
+        Eliminar local
+      </button>
+    `}
+
+    <button id="pinCancel" class="secondary">
+      Cancelar
+    </button>
+  </section>`;
+
+  el("mapDetails").scrollIntoView({
+    behavior:"smooth"
+  });
+
+  el("pinSave").onclick=async()=>{
+    const name=el("pinName").value.trim();
+    if(!name) return alert("Introduz um nome.");
+
+    const updated={
+      ...p,
+      name,
+      type:el("pinType").value,
+      status:el("pinStatus").value,
+      notes:el("pinNotes").value
+    };
+
+    const old=m.markers.slice();
+
+    if(isNew) m.markers.push(updated);
+    else m.markers=m.markers.map(
+      x=>x.id===p.id?updated:x
+    );
+
+    if(await saveMaps()){
+      el("mapDetails").innerHTML="";
+      sound("save");
+      drawMap();
+      renderEntries();
+    }else{
+      m.markers=old;
+    }
+  };
+
+  el("pinCancel").onclick=()=>{
+    el("mapDetails").innerHTML="";
+  };
+
+  if(!isNew){
+    el("pinDelete").onclick=async()=>{
+      if(!confirm("Eliminar este local?")) return;
+      const old=m.markers.slice();
+      m.markers=m.markers.filter(x=>x.id!==p.id);
+
+      if(await saveMaps()){
+        el("mapDetails").innerHTML="";
+        drawMap();
+        renderEntries();
+      }else{
+        m.markers=old;
+      }
+    };
+  }
+}
+
+function editShape(collection,p,isNew){
+  const m=currentMap;
+  const territory=collection==="territories";
+
+  el("mapDetails").innerHTML=`
+  <section>
+    <h3>${territory?"🚩 Território":"🛤️ Rota"}</h3>
+
+    <label>Nome</label>
+    <input id="shapeName" value="${safe(p.name)}">
+
+    <label>Cor</label>
+    <input id="shapeColor" type="color"
+      value="${safe(p.color)}">
+
+    <label>${territory?
+      "Proprietário, recursos e descrição":
+      "Destino, distância e notas"}</label>
+
+    <textarea id="shapeNotes">${safe(p.notes)}</textarea>
+
+    <button id="shapeSave">Guardar</button>
+
+    ${isNew?"":`
+      <button id="shapeDelete" class="secondary">
+        Eliminar
+      </button>
+    `}
+
+    <button id="shapeCancel" class="secondary">
+      Cancelar
+    </button>
+  </section>`;
+
+  el("mapDetails").scrollIntoView({
+    behavior:"smooth"
+  });
+
+  el("shapeSave").onclick=async()=>{
+    const name=el("shapeName").value.trim();
+    if(!name) return alert("Introduz um nome.");
+
+    const updated={
+      ...p,
+      name,
+      color:el("shapeColor").value,
+      notes:el("shapeNotes").value
+    };
+
+    const old=m[collection].slice();
+
+    if(isNew) m[collection].push(updated);
+    else m[collection]=m[collection].map(
+      x=>x.id===p.id?updated:x
+    );
+
+    if(await saveMaps()){
+      points=[];
+      mode="move";
+      el("mapOverlay").style.touchAction="auto";
+      el("mapDetails").innerHTML="";
+      el("mapHint").textContent="Desenho guardado.";
+      sound("save");
+      drawMap();
+      renderEntries();
+    }else{
+      m[collection]=old;
+    }
+  };
+
+  el("shapeCancel").onclick=()=>{
+    el("mapDetails").innerHTML="";
+  };
+
+  if(!isNew){
+    el("shapeDelete").onclick=async()=>{
+      if(!confirm("Eliminar este desenho?")) return;
+
+      const old=m[collection].slice();
+      m[collection]=m[collection].filter(
+        x=>x.id!==p.id
+      );
+
+      if(await saveMaps()){
+        el("mapDetails").innerHTML="";
+        drawMap();
+        renderEntries();
+      }else{
+        m[collection]=old;
+      }
+    };
+  }
+}
+
+function renderEntries(){
+  const m=currentMap;
+
+  el("mapEntries").innerHTML=`
+    ${[
+      ["markers","📍 Locais e objetivos"],
+      ["routes","🛤️ Rotas"],
+      ["territories","🚩 Territórios"]
+    ].map(([k,title])=>`
+      <section>
+        <h3>${title}</h3>
+        ${m[k].length?m[k].map(p=>`
+          <div class="atlas-card">
+            <strong>${safe(p.name)}</strong>
+            <p>${safe(p.status||"")}</p>
+            <p>${safe(p.notes||"")}</p>
+            <button data-entry="${p.id}"
+              data-collection="${k}">
+              Editar
+            </button>
+          </div>
+        `).join(""):"<small>Sem elementos.</small>"}
+      </section>
+    `).join("")}
+  `;
+
+  document.querySelectorAll("[data-entry]")
+    .forEach(b=>b.onclick=()=>{
+      const k=b.dataset.collection;
+      const p=m[k].find(x=>x.id===b.dataset.entry);
+
+      if(!p) return;
+
+      if(k==="markers") editMarker(p,false);
+      else editShape(k,p,false);
+    });
+}
+
+/* UTILIZAR POÇÕES */
+
+function addPotionButtons(){
+  const c=character();
+
+  if(!c || page!=="Inventário") return;
+
+  document.querySelectorAll("[data-item]")
+    .forEach(b=>{
+      const item=c.items[Number(b.dataset.item)];
+
+      if(!item || item.type!=="Poção" ||
+         item.qty<1) return;
+
+      const use=document.createElement("button");
+      use.textContent="🧪 Beber poção";
+
+      use.onclick=()=>{
+        if(!confirm("Utilizar "+item.name+"?")) return;
+
+        const amount=prompt(
+          "Pontos de vida a recuperar (0 para outros efeitos)",
+          "0"
+        );
+
+        if(amount===null) return;
+
+        const healing=Number(amount);
+
+        if(!Number.isFinite(healing) || healing<0){
+          return alert("Valor inválido.");
+        }
+
+        const d=calc(c);
+        const oldHP=c.hp;
+        const oldQty=item.qty;
+
+        c.hp=Math.min(d.hp,(c.hp??d.hp)+healing);
+        item.qty--;
+
+        if(save()){
+          sound("potion");
+          render();
+        }else{
+          c.hp=oldHP;
+          item.qty=oldQty;
+        }
+      };
+
+      b.parentElement.appendChild(use);
+    });
+}
+
+/* INTEGRAÇÃO COM O GRIMÓRIO 0.3 */
+
+const originalRender=render;
+
+render=function(){
+  if(page==="Atlas" || page==="Áudio"){
+    el("nav").innerHTML=[
+      "Ficha","Inventário","Carteira",
+      "Guilda","Homebrew","Atlas","Áudio","Mais"
+    ].map(p=>`
+      <button data-page="${p}"
+        class="${p===page?"":"secondary"}">
+        ${p}
+      </button>
+    `).join("");
+
+    document.querySelectorAll("[data-page]")
+      .forEach(b=>b.onclick=()=>go(b.dataset.page));
+
+    if(page==="Atlas") atlasPage();
+    else{
+      releaseMapURL();
+      audioPage();
+    }
+    return;
+  }
+
+  releaseMapURL();
+  originalRender();
+
+  ["Atlas","Áudio"].forEach(p=>{
+    const button=document.createElement("button");
+    button.textContent=p==="Atlas"?"🗺️ Atlas":"♫ Áudio";
+    button.className="secondary";
+    button.dataset.page=p;
+    button.onclick=()=>go(p);
+    el("nav").appendChild(button);
+  });
+
+  addPotionButtons();
+};
+
+const audioButton=document.createElement("button");
+audioButton.className="audio-float";
+audioButton.textContent="♫";
+audioButton.title="Ativar ou silenciar áudio";
+
+audioButton.onclick=()=>{
+  audio.enabled=!audio.enabled;
+
+  if(audio.enabled){
+    context();
+    startMusic();
+    sound("magic");
+    notify("♫ Áudio ativado");
+  }else{
+    stopMusic();
+    notify("Áudio desativado");
+  }
+
+  saveAudio();
+
+  if(page==="Áudio") audioPage();
+};
+
+document.body.appendChild(audioButton);
+
+load("maps").then(data=>{
+  if(Array.isArray(data)) maps=data;
+  if(page==="Atlas") atlasPage();
+}).catch(e=>{
+  notify("Armazenamento do atlas indisponível.");
+});
+
+document.querySelector("header small").textContent=
+  "Crónicas dos Aventureiros · 0.4";
+
+document.title="Grimório 0.4";
+
+render();
+
+})();
+</script>
+
+</body>
+  </html>
