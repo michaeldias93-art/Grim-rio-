@@ -1,4 +1,4 @@
-const CACHE = 'grimorio-shell-0552-v1';
+const CACHE = 'grimorio-shell-0553-v1';
 const ROOT = new URL('./', self.location.href);
 const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations'].map(n=>'motor-052/js/'+n+'.js')];
 const urls = paths.map(p=>new URL(p,ROOT).href);
@@ -10,7 +10,12 @@ self.addEventListener('install', event=>{
  })());
 });
 self.addEventListener('activate',event=>{
- event.waitUntil(self.clients.claim());
+ event.waitUntil((async()=>{
+  await self.clients.claim();
+  for(const name of await caches.keys()){
+   if(name.startsWith('grimorio-shell-') && name!==CACHE) await caches.delete(name);
+  }
+ })());
 });
 self.addEventListener('fetch',event=>{
  const req=event.request;
@@ -24,4 +29,8 @@ self.addEventListener('fetch',event=>{
   const saved=await cache.match(home?index:req);
   return saved || fetch(req);
  })());
+});
+
+self.addEventListener('message',event=>{
+ if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
