@@ -1,4 +1,4 @@
-const CACHE = 'grimorio-shell-05531-v1';
+const CACHE = 'grimorio-shell-05532-v1';
 const ROOT = new URL('./', self.location.href);
 const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations'].map(n=>'motor-052/js/'+n+'.js')];
 const urls = paths.map(p=>new URL(p,ROOT).href);
@@ -35,4 +35,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.5.5.3.1',notes:['Novo Mensageiro do Grimório','Aviso de atualização ao iniciar a aplicação']});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.5.5.3.2',notes:['Teste do Mensageiro do Grimório','Sem alterações às fichas ou aos dados']});});
