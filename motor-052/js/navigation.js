@@ -14,3 +14,26 @@ nav.replaceChildren(secondary,primary);refresh();nav.setAttribute('aria-label','
 root.classList.add('grim-dashboard');page='Início';render();
 const statusEl=document.getElementById('status');let timer;function toast(){clearTimeout(timer);statusEl.classList.add('grim-status-visible');if(!/erro|falha|não foi possível/i.test(statusEl.textContent))timer=setTimeout(()=>statusEl.classList.remove('grim-status-visible'),3500);}new MutationObserver(toast).observe(statusEl,{childList:true,characterData:true,subtree:true});
 })();
+
+/* 0.5.6.3 — ficha organizada; mantém os elementos e eventos originais. */
+(()=>{'use strict';
+const previous=render;let active='Resumo',lastId=null,lastPage=null;
+const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+render=function(){previous();const c=character();if(!c){lastId=null;lastPage=page;return;}if(c.id!==lastId||(!['Ficha','Inventário','Carteira'].includes(lastPage)&&page==='Ficha'))active='Resumo';lastId=c.id;lastPage=page;
+if(!['Ficha','Inventário','Carteira'].includes(page))return;
+const sheet=document.getElementById('sheet');const tabs=make('div','grim-sheet-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Áreas da personagem');
+const names=['Resumo','Atributos','Combate','Inventário','Carteira','História'];const panels={};
+const current=()=>page==='Ficha'?active:page;
+function select(name){if(name==='Inventário'||name==='Carteira'){go(name);window.scrollTo(0,0);return;}active=name;if(page!=='Ficha'){go('Ficha');window.scrollTo(0,0);return;}refresh();}
+function refresh(){for(const b of tabs.children){const on=b.dataset.area===current();b.classList.toggle('grim-sheet-active',on);b.setAttribute('aria-pressed',String(on));}for(const [name,p] of Object.entries(panels))p.hidden=name!==active;}
+for(const name of names){const b=make('button','secondary',name);b.type='button';b.dataset.area=name;b.onclick=()=>select(name);tabs.append(b);}
+if(page!=='Ficha'){app.prepend(tabs);refresh();return;}
+if(!sheet)return;const children=[...sheet.children];const [summary,attributes,combat,skills,history,edit]=children;if(!summary||!attributes||!combat||!skills||!history||!edit)return;
+const photo=summary.querySelector('.gp-frame,.portrait,.placeholder');const heading=summary.querySelector('h2');if(photo&&heading){const identity=make('div','grim-sheet-identity');const visual=make('div','grim-sheet-visual');const info=make('div','grim-sheet-info');const photoButton=photo.nextElementSibling;visual.append(photo);if(photoButton?.tagName==='BUTTON'){visual.append(photoButton);}else if(photo.tagName==='IMG'){const b=make('button','secondary','Ver retrato');b.type='button';b.onclick=()=>{const dialog=make('dialog','grim-sheet-gallery');const im=photo.cloneNode(true);const close=make('button','secondary','Fechar ×');close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.append(close,im);document.body.append(dialog);dialog.showModal();};visual.append(b);}const description=heading.nextElementSibling;const rules=description?.nextElementSibling;info.append(heading);if(description)info.append(description);if(rules?.tagName==='SMALL')info.append(rules);identity.append(visual,info);summary.prepend(identity);}
+// Keep summary and combat statistics in their original DOM nodes, preserving listeners.
+const bodySection=[...app.children].find(e=>e.tagName==='SECTION'&&e.querySelector('h2')?.textContent==='Corpo inteiro');
+for(const name of ['Resumo','Atributos','Combate','História'])panels[name]=make('div','grim-sheet-panel');
+panels.Resumo.append(summary,edit);panels.Atributos.append(attributes,skills);panels.Combate.append(combat);panels.História.append(history);if(bodySection)panels.História.append(bodySection);
+const d=calc(c),hp=Math.max(0,Math.min(d.hp,c.hp??d.hp));const vital=make('section','grim-sheet-vitals');vital.append(make('strong','',`Vida: ${hp} / ${d.hp} PV`));const bar=make('div','bar');const fill=make('div');fill.style.width=(d.hp>0?hp/d.hp*100:0)+'%';bar.append(fill);vital.append(bar);const back=make('button','secondary','Dano, cura e experiência');back.onclick=()=>select('Resumo');vital.append(back);panels.Combate.append(vital);
+sheet.prepend(tabs);for(const p of Object.values(panels))sheet.append(p);refresh();};render();
+})();
