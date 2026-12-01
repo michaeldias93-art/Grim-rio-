@@ -1,6 +1,6 @@
-const CACHE = 'grimorio-shell-05533-v1';
+const CACHE = 'grimorio-shell-0561-v1';
 const ROOT = new URL('./', self.location.href);
-const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations'].map(n=>'motor-052/js/'+n+'.js')];
+const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation'].map(n=>'motor-052/js/'+n+'.js')];
 const urls = paths.map(p=>new URL(p,ROOT).href);
 const index = urls[0];
 self.addEventListener('install', event=>{
@@ -35,4 +35,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.5.5.3.3',notes:['Confirmação de atualização concluída','Histórico local de versões','Sem alterações às fichas ou aos dados']});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.5.6.1',notes:['Menus organizados por áreas','Submenus de navegação','Sem alterações às fichas ou aos dados']});});
