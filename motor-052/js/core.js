@@ -40,6 +40,30 @@ const modern=[
 ["Aasimar","",9],["Goliath","",10.5],
 ["Orc","",9]
 ].map((r,i)=>({id:"m"+i,name:r[0],sub:r[1],bonus:zero(),speed:r[2],edition:"2024",notes:""}));
+// Original summaries of SRD ancestry traits; descriptive until combat/magic engines exist.
+const originTraits={
+ Humano:'Versátil; em 2024 recebe inspiração heroica após descanso longo e um talento de origem adicional.',
+ Elfo:'Ancestralidade feérica; transe. A linhagem determina capacidades adicionais.',
+ Anão:'Resiliência contra veneno; características adicionais conforme a edição.',
+ Halfling:'Sorte, coragem e agilidade.',
+ Gnomo:'Astúcia gnómica; capacidades dependentes da linhagem.',
+ Draconato:'Arma de sopro e resistência conforme ancestralidade dracónica.',
+ Tiefling:'Legado mágico e resistência conforme linhagem.',
+ 'Meio-orc':'Resistência implacável e ataques selvagens.',
+ 'Meio-elfo':'Ancestralidade feérica e versatilidade.',
+ Aasimar:'Resistência radiante e necrótica; cura e revelação celestial.',
+ Goliath:'Ancestralidade gigante; capacidade de transporte e transformação de tamanho.',
+ Orc:'Ímpeto de adrenalina e resistência implacável.'
+};
+for(const r of [...races,...modern]){
+ const dark=['Elfo','Anão','Gnomo','Tiefling','Meio-orc','Meio-elfo','Aasimar','Orc'].includes(r.name);
+ r.details={size:['Halfling','Gnomo'].includes(r.name)?'Pequeno':r.edition==='2024'&&['Humano','Aasimar','Tiefling'].includes(r.name)?'Pequeno ou Médio':'Médio',darkvision:r.sub==='Drow'||(r.edition==='2024'&&['Anão','Orc'].includes(r.name))?36:dark?18:0,fly:0,swim:0,climb:0,languages:r.edition==='2014'?'Comum; outros conforme a raça':'Definidos na criação da personagem',resistances:r.name==='Anão'?'Veneno':r.name==='Aasimar'?'Radiante, necrótico':r.name==='Tiefling'?(r.sub==='Abissal'?'Veneno':r.sub==='Ctónico'?'Necrótico':'Fogo'):'',traits:originTraits[r.name]||''};
+}
+function originSummary(r,c){
+ if(!r)return '';
+ const d={...(r.details||{}),...(c?.originDetails||{})};
+ return `<section class="grim-origin"><h3>O Livro das Origens</h3>${img(r.image,'itemimg','📖')}<p><strong>${esc(r.name)} ${esc(r.sub)}</strong> · ${esc(r.edition)}</p><p>${esc(d.size||'Não definido')} · Visão no escuro: ${esc(d.darkvision??'Não definida')} m</p><p>Voo: ${esc(d.fly??0)} m · Natação: ${esc(d.swim??0)} m · Escalada: ${esc(d.climb??0)} m</p>${[['Idiomas','languages'],['Proficiências','proficiencies'],['Resistências','resistances'],['Imunidades','immunities'],['Vulnerabilidades','vulnerabilities'],['Capacidades (registo manual)','traits']].map(([label,key])=>d[key]?`<p><strong>${label}:</strong> ${esc(d[key])}</p>`:'').join('')}<p>${esc(r.notes||'')}</p></section>`;
+}
 const classes=[
 ["Bárbaro",12,"FOR,CON","Berserker",3],
 ["Bardo",8,"DES,CAR","Colégio do Conhecimento",3],
@@ -160,7 +184,7 @@ $("sheet").innerHTML=`<section>${img(c.portrait,"portrait","⚔️")}<h2>${esc(c
 <div class="stats">${attrs.map((a,i)=>`<div class="stat"><small>${a}</small><strong>${d.scores[i]}</strong>${signed(d.mods[i])}</div>`).join("")}</div>
 <section class="grid"><div>Armadura <h2>${d.ac}</h2></div><div>Proficiência <h2>+${d.prof}</h2></div><div>Iniciativa <h2>${signed(d.mods[1])}</h2></div><div>Velocidade <h2>${d.speed} m</h2></div></section>
 <section><h3>Salvaguardas</h3>${attrs.map((a,i)=>`<p>${a}: ${signed(d.mods[i]+((d.cl?.saves||"").split(",").includes(a)?d.prof:0))}</p>`).join("")}<h3>Perícias</h3>${skills.map(([s,i])=>`<label>${s}: ${signed(d.mods[i]+d.prof*num(c.skills[s]))}</label><select data-skill="${esc(s)}">${["Sem proficiência","Proficiência","Especialização"].map((x,j)=>`<option value="${j}" ${num(c.skills[s])===j?"selected":""}>${x}</option>`).join("")}</select>`).join("")}</section>
-<section><h3>História e habilidades</h3><p>${esc(c.notes)}</p><p>${esc(d.r?.notes||"")}</p><p>${esc(d.cl?.notes||"")}</p></section><button id="edit">Editar personagem</button>`;
+<section><h3>História e habilidades</h3><p>${esc(c.notes)}</p><p>${esc(d.r?.notes||"")}</p><p>${esc(d.cl?.notes||"")}</p>${originSummary(d.r,c)}</section><button id="edit">Editar personagem</button>`;
 btn("edit",()=>{editing=JSON.parse(JSON.stringify(c));go("Editar")});
 async function changeHP(sign){
 const v=prompt("Quantidade de pontos de vida","1");
@@ -181,7 +205,7 @@ app.innerHTML=`<section><h2>Editar personagem</h2>
 <label>Raça / Sub-raça</label><select id="race"></select>
 <label>Classe</label><select id="cls"></select>
 <label>Subclasse</label><select id="sub"></select>
-<label>Antecedente</label><input id="background" value="${esc(c.background)}">
+<label>Antecedente</label><input id="background" value="${esc(c.background)}"><small>Em 2024, introduz os bónus do antecedente nos campos de origem / extra abaixo. Os valores existentes não são substituídos.</small><div id="originInfo"></div><details><summary>Características de origem — alterações manuais</summary>${originFields(c.originDetails||{},true)}</details>
 <div class="grid"><div><label>Nível</label><input type="number" id="level" min="1" max="20" value="${c.level}"></div><div><label>XP</label><input type="number" id="xp" min="0" value="${c.xp}"></div></div>
 <h3>Atributos base</h3><div class="stats">${attrs.map((a,i)=>`<div><label>${a}</label><input id="base${i}" type="number" value="${c.base[i]}"><label>Bónus de origem / extra</label><input id="origin${i}" type="number" value="${c.origin[i]}"></div>`).join("")}</div>
 <div id="preview"></div>
@@ -205,10 +229,11 @@ $("cls").innerHTML=classList(edition).map(r=>`<option value="${esc(r.id)}" ${r.i
 subs(c.sub);
 }
 function read(){
-return {...c,name:val("name").trim(),type:val("type"),edition:val("edition"),race:val("race"),cls:val("cls"),sub:val("sub"),level:Math.max(1,Math.min(20,Math.floor(n("level")))),xp:Math.max(0,n("xp")),base:attrs.map((a,i)=>n("base"+i)),origin:attrs.map((a,i)=>n("origin"+i)),background:val("background"),notes:val("notes"),hpOverride:val("hpOverride"),acOverride:val("acOverride"),speedOverride:val("speedOverride"),accent:val("accent")};
+return {...c,originDetails:readOriginFields(true),name:val("name").trim(),type:val("type"),edition:val("edition"),race:val("race"),cls:val("cls"),sub:val("sub"),level:Math.max(1,Math.min(20,Math.floor(n("level")))),xp:Math.max(0,n("xp")),base:attrs.map((a,i)=>n("base"+i)),origin:attrs.map((a,i)=>n("origin"+i)),background:val("background"),notes:val("notes"),hpOverride:val("hpOverride"),acOverride:val("acOverride"),speedOverride:val("speedOverride"),accent:val("accent")};
 }
 function preview(){
 const d=calc(read());
+$("originInfo").innerHTML=originSummary(d.r,read());
 $("preview").innerHTML=`<h3>Resultado automático</h3><div class="stats">${attrs.map((a,i)=>`<div class="stat">${a}<strong>${d.scores[i]}</strong>${signed(d.mods[i])}</div>`).join("")}</div><p>PV: ${d.hp} · CA: ${d.ac} · Proficiência: +${d.prof} · Velocidade: ${d.speed} m</p>`;
 }
 lists();preview();
@@ -265,8 +290,12 @@ function guild(){
 app.innerHTML=`<section><h2>Guilda</h2><label>Nome</label><input id="gname" value="${esc(db.guild.name)}"><label>Ouro coletivo</label><input id="ggold" type="number" value="${db.guild.gold}"><label>Missões e notas</label><textarea id="gnotes">${esc(db.guild.notes)}</textarea><button id="gsave">Guardar guilda</button></section><h2>Membros locais</h2>${db.characters.map(c=>`<section><h3>${esc(c.name)}</h3><p>${esc(c.type)} · Nível ${c.level}</p></section>`).join("")}`;
 btn("gsave",async()=>{db.guild={name:val("gname"),gold:Math.max(0,n("ggold")),notes:val("gnotes")};await save()});
 }
+function originFields(d,optional=false){
+ return [['size','Tamanho'],['darkvision','Visão no escuro (m)'],['fly','Voo (m)'],['swim','Natação (m)'],['climb','Escalada (m)'],['languages','Idiomas'],['proficiencies','Proficiências'],['resistances','Resistências'],['immunities','Imunidades'],['vulnerabilities','Vulnerabilidades'],['traits','Capacidades e requisitos por nível']].map(([k,label])=>`<label>${label}</label><input id="od_${k}" ${['darkvision','fly','swim','climb'].includes(k)?'type="number" min="0" step="0.5"':''} value="${esc(d[k]??'')}" placeholder="${optional?'Herdar da origem':'Não definido'}">`).join('');
+}
+function readOriginFields(optional=false){const out={};for(const k of ['size','darkvision','fly','swim','climb','languages','proficiencies','resistances','immunities','vulnerabilities','traits']){const v=val('od_'+k).trim();if(v!=='')out[k]=['darkvision','fly','swim','climb'].includes(k)?Math.max(0,num(v)):v;}return out;}
 function library(){
-app.innerHTML=`<h2>Biblioteca Homebrew</h2><button id="newRace">+ Raça / Sub-raça</button><button id="newClass">+ Classe / Subclasse</button><div id="libEdit"></div><h3>Raças personalizadas</h3>${db.races.map((r,i)=>`<section>${esc(r.name)} — ${esc(r.sub)} <button data-r="${i}">Editar</button></section>`).join("")}<h3>Classes personalizadas</h3>${db.classes.map((c,i)=>`<section>${esc(c.name)} <button data-c="${i}">Editar</button></section>`).join("")}`;
+app.innerHTML=`<h2>Biblioteca Homebrew</h2><button id="newRace">+ Raça / Sub-raça</button><button id="newClass">+ Classe / Subclasse</button><div id="libEdit"></div><details><summary>O Livro das Origens — catálogo existente</summary>${[...races,...modern].map(r=>originSummary(r)).join("")}</details><h3>Raças personalizadas</h3>${db.races.map((r,i)=>`<section>${esc(r.name)} — ${esc(r.sub)} <button data-r="${i}">Editar</button></section>`).join("")}<h3>Classes personalizadas</h3>${db.classes.map((c,i)=>`<section>${esc(c.name)} <button data-c="${i}">Editar</button></section>`).join("")}`;
 btn("newRace",()=>libEdit("race",-1));
 btn("newClass",()=>libEdit("class",-1));
 document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>libEdit("race",num(b.dataset.r)));
@@ -276,11 +305,11 @@ function libEdit(type,i){
 const isRace=type==="race";
 const list=isRace?db.races:db.classes;
 const x=list[i]||{id:uid(),name:"",sub:"",bonus:zero(),speed:9,die:8,subs:[],unlock:3,saves:"",notes:"",edition:"Ambas"};
-$("libEdit").innerHTML=`<section><h3>${isRace?"Raça / Sub-raça":"Classe / Subclasse"}</h3><label>Nome</label><input id="lname" value="${esc(x.name)}"><label>Edição</label><select id="ledition">${options(["Ambas","2014","2024","Homebrew"],x.edition)}</select>${isRace?`<label>Sub-raça</label><input id="lsub" value="${esc(x.sub)}"><label>Velocidade em metros</label><input id="lspeed" type="number" value="${x.speed}">`:`<label>Dado de vida</label><select id="ldie">${options(["6","8","10","12"],String(x.die))}</select><label>Subclasses separadas por vírgulas</label><input id="lsubs" value="${esc(x.subs.join(","))}"><label>Nível de desbloqueio (2014/Homebrew)</label><input id="lunlock" type="number" value="${x.unlock}"><label>Salvaguardas proficientes (ex.: FOR,CON)</label><input id="lsaves" value="${esc(x.saves)}">`}<h3>Modificadores automáticos</h3><div class="stats">${attrs.map((a,j)=>`<div><label>${a}</label><input id="lb${j}" type="number" value="${x.bonus[j]}"></div>`).join("")}</div><label>Habilidades e regras especiais</label><textarea id="lnotes">${esc(x.notes)}</textarea><button id="lsave">Guardar na biblioteca</button></section>`;
+$("libEdit").innerHTML=`<section><h3>${isRace?"Raça / Sub-raça":"Classe / Subclasse"}</h3><label>Nome</label><input id="lname" value="${esc(x.name)}"><label>Edição</label><select id="ledition">${options(["Ambas","2014","2024","Homebrew"],x.edition)}</select>${isRace?`<label>Sub-raça</label><input id="lsub" value="${esc(x.sub)}"><label>Velocidade em metros</label><input id="lspeed" type="number" value="${x.speed}">${originFields(x.details||{})}<label>Imagem da origem</label><input id="limage" type="file" accept="image/*">`:`<label>Dado de vida</label><select id="ldie">${options(["6","8","10","12"],String(x.die))}</select><label>Subclasses separadas por vírgulas</label><input id="lsubs" value="${esc(x.subs.join(","))}"><label>Nível de desbloqueio (2014/Homebrew)</label><input id="lunlock" type="number" value="${x.unlock}"><label>Salvaguardas proficientes (ex.: FOR,CON)</label><input id="lsaves" value="${esc(x.saves)}">`}<h3>Modificadores automáticos</h3><div class="stats">${attrs.map((a,j)=>`<div><label>${a}</label><input id="lb${j}" type="number" value="${x.bonus[j]}"></div>`).join("")}</div><label>Habilidades e regras especiais</label><textarea id="lnotes">${esc(x.notes)}</textarea><button id="lsave">Guardar na biblioteca</button></section>`;
 btn("lsave",async()=>{
 if(!val("lname").trim())return alert("Introduz um nome.");
 const y={...x,name:val("lname").trim(),edition:val("ledition"),bonus:attrs.map((a,j)=>n("lb"+j)),notes:val("lnotes")};
-if(isRace){y.sub=val("lsub");y.speed=n("lspeed")}
+if(isRace){y.sub=val("lsub");y.speed=n("lspeed");y.details=readOriginFields();try{const photo=await imageFile($("limage").files[0]);if(photo)y.image=photo;}catch(e){return alert(e.message||"Imagem inválida");}}
 else{y.die=n("ldie");y.subs=val("lsubs").split(",").map(s=>s.trim()).filter(Boolean);y.unlock=n("lunlock");y.saves=val("lsaves").toUpperCase().replace(/\s/g,"")}
 if(i<0)list.push(y);else list[i]=y;
 if(await save())render();
