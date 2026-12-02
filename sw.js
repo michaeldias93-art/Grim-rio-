@@ -1,4 +1,4 @@
-const CACHE = 'grimorio-shell-062-v1';
+const CACHE = 'grimorio-shell-0621-v1';
 const ROOT = new URL('./', self.location.href);
 const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation'].map(n=>'motor-052/js/'+n+'.js')];
 const urls = paths.map(p=>new URL(p,ROOT).href);
@@ -35,4 +35,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.2',notes:["Progressão de classes por edição", "Editor Homebrew de capacidades e recursos", "Consulta de capacidades na ficha e biblioteca"]});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.2.1',notes:["Subclasses visíveis desde o nível 1", "Indicação do nível de desbloqueio", "Preservação das subclasses existentes"]});});
