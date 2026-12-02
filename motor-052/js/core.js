@@ -71,11 +71,14 @@ let page="Ficha",editing=null;
 if(window.grimorioInitialData) db=window.grimorioInitialData;
 function status(s){$("status").textContent=s}
 let pending=Promise.resolve();
+let saveSequence=0;
 function save(){
+ const sequence=++saveSequence;
+ status("A guardar alterações…");
  const snapshot=JSON.parse(JSON.stringify(db));
  const task=pending.then(()=>GrimorioDB.save(snapshot));
  pending=task.catch(()=>{});
- return task.then(()=>{status("✓ Dados guardados em IndexedDB");return true;},e=>{status("Erro ao guardar: "+e.message);alert("Não foi possível guardar. Exporta uma cópia de segurança.");return false;});
+ return task.then(()=>{if(sequence===saveSequence)status("✓ Dados guardados em IndexedDB");return true;},e=>{status("Erro ao guardar: "+e.message);alert("Não foi possível guardar. Exporta uma cópia de segurança.");return false;});
 }
 function character(){
 return db.characters.find(c=>c.id===db.selected);

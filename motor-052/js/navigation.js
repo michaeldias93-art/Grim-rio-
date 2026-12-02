@@ -12,7 +12,7 @@ const heading=el('div',undefined,'grim-home-heading');heading.append(el('h2','Os
 render=function(){if(page==='Início')app.replaceChildren();previous();if(page==='Início')home();const old=[...nav.querySelectorAll('button[data-page]')];const active=groups.findIndex((g,i)=>i===0?page==='Início':g[2].includes(page==='Editar'?'Ficha':page));if(lastPage!==page){expanded=-1;lastPage=page;}const primary=el('div',undefined,'grim-primary'),secondary=el('div',undefined,'grim-secondary');const tabs=groups.map(([name,icon,pages],i)=>{const b=button('',()=>{if(i===0)return navigate('Início');if(pages.length===1)return navigate(pages[0]);expanded=expanded===i?-1:i;refresh();});b.append(el('span',icon,'grim-nav-icon'),el('span',name));primary.append(b);return b;});function refresh(){tabs.forEach((b,i)=>{b.classList.toggle('grim-open',i===active||i===expanded);if(i===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.setAttribute('aria-expanded',String(i===expanded));});secondary.replaceChildren();if(expanded>=0){for(const b of old.filter(b=>groups[expanded][2].includes(b.dataset.page))){b.addEventListener('click',()=>{expanded=-1;window.scrollTo(0,0);});secondary.append(b);}}secondary.hidden=expanded<0;}
 nav.replaceChildren(secondary,primary);refresh();nav.setAttribute('aria-label','Navegação principal');const header=document.querySelector('header');header.querySelector('small').textContent='Crónicas dos Aventureiros';};
 root.classList.add('grim-dashboard');page='Início';render();
-const statusEl=document.getElementById('status');let timer;function toast(){clearTimeout(timer);statusEl.classList.add('grim-status-visible');if(!/erro|falha|não foi possível/i.test(statusEl.textContent))timer=setTimeout(()=>statusEl.classList.remove('grim-status-visible'),3500);}new MutationObserver(toast).observe(statusEl,{childList:true,characterData:true,subtree:true});
+const statusEl=document.getElementById('status');let timer;function toast(){clearTimeout(timer);statusEl.classList.add('grim-status-visible');if(!/erro|falha|não foi possível|a guardar/i.test(statusEl.textContent))timer=setTimeout(()=>statusEl.classList.remove('grim-status-visible'),3500);}new MutationObserver(toast).observe(statusEl,{childList:true,characterData:true,subtree:true});
 })();
 
 /* 0.5.6.3 — ficha organizada; mantém os elementos e eventos originais. */
@@ -78,4 +78,17 @@ async function restoreUndo(){if(!undo)return;const u=undo,c=db.characters.find(x
 function wrapUndo(id,key,label){const b=document.getElementById(id),c=character();if(!b||!c||typeof b.onclick!=='function')return;const old=b.onclick;b.onclick=async function(e){const before=c[key];await old.call(this,e);const after=c[key];if(!Object.is(before,after))undo={id:c.id,key,before,after,label};};}
 const previous=render;render=function(){previous();const header=document.querySelector('header');let tools=header.querySelector('.grim-session-tools');if(!tools){tools=make('div','','grim-session-tools');tools.append(button('⌕ Pesquisa',openSearch),button('⚡ Ações',openActions));header.append(tools);}const c=character();if(page==='Ficha'&&c){const tabs=app.querySelector('.grim-sheet-tabs');if(tabs){const key=c.id;const wanted=remembered.get(key);if(wanted&&['Resumo','Atributos','Combate','História'].includes(wanted))tabs.querySelectorAll('button').forEach(b=>{if(b.dataset.area===wanted)b.click();});tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-area]');if(b)remembered.set(key,b.dataset.area);});const mode=button(editingSkills?'Modo edição':'Modo consulta',()=>{editingSkills=!editingSkills;render();});mode.setAttribute('aria-pressed',String(editingSkills));tabs.before(mode);app.querySelectorAll('[data-skill]').forEach(s=>s.disabled=!editingSkills);if(help)mode.after(make('p','O modo consulta protege as perícias. Dano, cura e XP continuam disponíveis.'));}wrapUndo('damage','hp','vida');wrapUndo('heal','hp','vida');wrapUndo('xpadd','xp','experiência');}
 if(page==='Mais'){const index=make('section','','grim-settings-index');index.append(make('h2','Encontrar definições'));const grid=make('div','','grim-session-grid');index.append(grid);for(const s of [...app.children]){const h=s.querySelector('h2');if(h)grid.append(button(h.textContent,()=>s.scrollIntoView({block:'start'})));}grid.append(button(help?'Ocultar ajuda':'Mostrar ajuda',()=>{help=!help;render();}));if(help)index.append(make('p','Pesquisa e ações rápidas estão no cabeçalho. Guarda uma cópia antes de eliminar dados.'));app.prepend(index);}};render();
+})();
+
+/* 0.5.6.7 — apresentação e carregamento de imagens. */
+(()=>{
+ const previous=render;
+ function polish(){
+  for(const image of app.querySelectorAll('img.grim-home-portrait, img.itemimg')){
+   image.loading='lazy'; image.decoding='async';
+  }
+  for(const image of app.querySelectorAll('img.grim-home-banner, img.grim-home-crest')) image.decoding='async';
+ }
+ render=function(){previous();polish();};
+ polish();
 })();
