@@ -1,4 +1,4 @@
-const CACHE = 'grimorio-shell-0566-v1';
+const CACHE = 'grimorio-shell-0567-v1';
 const ROOT = new URL('./', self.location.href);
 const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation'].map(n=>'motor-052/js/'+n+'.js')];
 const urls = paths.map(p=>new URL(p,ROOT).href);
@@ -35,4 +35,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.5.6.6',notes:['Pesquisa local e ações rápidas','Modo de consulta das perícias e último separador','Índice das definições e desfazer vida ou XP']});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.5.6.7',notes:["Acabamento visual e adaptação a ecrãs pequenos", "Carregamento diferido de imagens do painel e inventário", "Indicação de gravação e mensagens acessíveis"]});});
