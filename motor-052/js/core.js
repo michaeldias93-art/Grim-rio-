@@ -81,13 +81,14 @@ const classes=[
 ].map((c,i)=>({id:"c"+i,name:c[0],die:c[1],saves:c[2],subs:c[3]?[c[3]]:[],unlock:c[4],bonus:zero(),notes:"",edition:"Ambas"}));
 
 const classMilestones=[["1:Fúria;1:Defesa sem armadura;2:Ataque imprudente;2:Sentido de perigo;5:Ataque Extra;5:Movimento rápido;7:Instinto selvagem;9:Crítico brutal;11:Fúria implacável;15:Fúria persistente;18:Força indomável;20:Campeão primordial", "1:Fúria;1:Defesa sem armadura;1:Maestria com armas;2:Ataque imprudente;2:Sentido de perigo;3:Conhecimento primordial;5:Ataque Extra;5:Movimento rápido;7:Instinto selvagem;9:Golpe brutal;11:Fúria implacável;15:Fúria persistente;18:Força indomável;20:Campeão primordial"], ["1:Conjuração;1:Inspiração bárdica;2:Versatilidade;2:Canção de descanso;3:Especialização;5:Fonte de inspiração;10:Segredos mágicos;20:Inspiração superior", "1:Conjuração;1:Inspiração bárdica;2:Versatilidade;2:Especialização;5:Fonte de inspiração;7:Contraencanto;10:Segredos mágicos;18:Inspiração superior;20:Palavras da criação"], ["1:Conjuração;2:Canalizar divindade;5:Destruir mortos-vivos;10:Intervenção divina", "1:Conjuração;1:Ordem divina;2:Canalizar divindade;5:Expulsar mortos-vivos melhorado;7:Golpes abençoados;10:Intervenção divina;20:Intervenção divina maior"], ["1:Conjuração;1:Idioma druídico;2:Forma selvagem;18:Feitiços de besta;20:Arqu druida", "1:Conjuração;1:Idioma druídico;1:Ordem primordial;2:Forma selvagem;2:Companheiro selvagem;5:Ressurgimento selvagem;7:Fúria elemental;18:Feitiços de besta;20:Arquidruida"], ["1:Estilo de combate;1:Segundo Fôlego;2:Surto de Ação;5:Ataque Extra;9:Indomável;11:Dois ataques extra;20:Três ataques extra", "1:Estilo de combate;1:Segundo Fôlego;1:Maestria com armas;2:Surto de Ação;2:Mente Tática;5:Ataque Extra;5:Movimento Tático;9:Indomável;9:Mestre Tático;11:Dois ataques extra;13:Ataques Estudados;20:Três ataques extra"], ["1:Artes marciais;1:Defesa sem armadura;2:Ki;2:Movimento sem armadura;5:Ataque Extra;5:Golpe atordoante;7:Evasão;14:Alma de diamante;20:Eu perfeito", "1:Artes marciais;1:Defesa sem armadura;2:Foco do monge;2:Movimento sem armadura;3:Desviar ataques;5:Ataque Extra;5:Golpe atordoante;7:Evasão;14:Disciplina superior;20:Corpo e mente"], ["1:Sentido divino;1:Imposição das mãos;2:Conjuração;2:Estilo de combate;2:Castigo divino;5:Ataque Extra;6:Aura de proteção;10:Aura de coragem;14:Toque purificador", "1:Imposição das mãos;1:Conjuração;1:Maestria com armas;2:Estilo de combate;2:Castigo do paladino;3:Canalizar divindade;5:Ataque Extra;6:Aura de proteção;10:Aura de coragem;14:Toque restaurador"], ["1:Inimigo favorito;1:Explorador natural;2:Conjuração;2:Estilo de combate;5:Ataque Extra;10:Ocultar-se à vista;18:Sentidos selvagens;20:Matador de inimigos", "1:Conjuração;1:Inimigo favorito;1:Maestria com armas;2:Explorador hábil;2:Estilo de combate;5:Ataque Extra;9:Especialização;10:Incansável;18:Sentidos selvagens;20:Matador de inimigos"], ["1:Especialização;1:Ataque furtivo;1:Gíria de ladrões;2:Ação astuta;5:Esquiva sobrenatural;7:Evasão;11:Talento fiável;20:Golpe de sorte", "1:Especialização;1:Ataque furtivo;1:Gíria de ladrões;1:Maestria com armas;2:Ação astuta;3:Mira firme;5:Esquiva sobrenatural;5:Golpe astuto;7:Evasão;7:Talento fiável;20:Golpe de sorte"], ["1:Conjuração;2:Fonte de magia;3:Metamagia;20:Restauração feérica", "1:Conjuração;1:Feitiçaria inata;2:Fonte de magia;2:Metamagia;5:Restauração feérica;7:Feitiçaria encarnada;20:Apoteose arcana"], ["1:Magia de pacto;2:Invocações místicas;3:Dádiva do pacto;11:Arcano místico;20:Mestre místico", "1:Magia de pacto;1:Invocações místicas;2:Astúcia mágica;9:Contactar patrono;11:Arcano místico;20:Mestre místico"], ["1:Conjuração;1:Recuperação arcana;18:Maestria de feitiços;20:Feitiços de assinatura", "1:Conjuração;1:Recuperação arcana;2:Erudito;5:Memorizar feitiço;18:Maestria de feitiços;20:Feitiços de assinatura"]];
+function classUnlock(cl,edition){return edition==="2024"&&classes.includes(cl)&&classes.indexOf(cl)<12?3:cl?.unlock||3;}
 function classProgress(cl,edition,sub=""){
  if(!cl)return [];
  const index=classes.indexOf(cl), modern=edition==="2024";
  let rows=index>=0&&index<classMilestones.length?classMilestones[index][modern?1:0].split(";").map(line=>{const [level,...rest]=line.split(":");return {level:Number(level),name:rest.join(":")};}):[];
  if(index>=0&&index<12){const levels=index===4?[4,6,8,12,14,16,19]:index===8?[4,8,10,12,16,19]:[4,8,12,16,19];rows.push(...levels.map(level=>({level,name:modern&&level===19?"Talento épico":"Melhoria de atributos / talento"})));}
- const unlock=modern?3:cl.unlock||3;
- if(cl.subs?.length)rows.push({level:unlock,name:"Subclasse"+(sub?": "+sub:"")});
+ const unlock=classUnlock(cl,edition);
+ if(cl.subs?.length)rows.push({level:unlock,name:"Subclasse: "+(sub||cl.subs.join(", "))});
  for(const row of cl.progression||[])if(Number.isInteger(row.level)&&row.level>=1&&row.level<=20&&row.name&&(!row.sub||row.sub===sub))rows.push(row);
  return rows.sort((a,b)=>a.level-b.level);
 }
@@ -222,7 +223,7 @@ app.innerHTML=`<section><h2>Editar personagem</h2>
 <label>Regras</label><select id="edition">${options(["2014","2024","Homebrew"],c.edition)}</select>
 <label>Raça / Sub-raça</label><select id="race"></select>
 <label>Classe</label><select id="cls"></select>
-<label>Subclasse</label><select id="sub"></select>
+<label>Subclasse</label><select id="sub"></select><small id="subHint"></small>
 <label>Antecedente</label><input id="background" value="${esc(c.background)}"><small>Em 2024, introduz os bónus do antecedente nos campos de origem / extra abaixo. Os valores existentes não são substituídos.</small><div id="originInfo"></div><details><summary>Características de origem — alterações manuais</summary>${originFields(c.originDetails||{},true)}</details>
 <div class="grid"><div><label>Nível</label><input type="number" id="level" min="1" max="20" value="${c.level}"></div><div><label>XP</label><input type="number" id="xp" min="0" value="${c.xp}"></div></div>
 <h3>Atributos base</h3><div class="stats">${attrs.map((a,i)=>`<div><label>${a}</label><input id="base${i}" type="number" value="${c.base[i]}"><label>Bónus de origem / extra</label><input id="origin${i}" type="number" value="${c.origin[i]}"></div>`).join("")}</div>
@@ -237,8 +238,10 @@ app.innerHTML=`<section><h2>Editar personagem</h2>
 <button id="saveChar">Guardar personagem</button><button id="cancel" class="secondary">Cancelar</button></section>`;
 function subs(selected){
 const cl=classList(val("edition")).find(x=>x.id===val("cls"));
-const unlock=val("edition")==="2024"?3:cl?.unlock||3;
-$("sub").innerHTML='<option value="">Sem subclasse</option>'+(n("level")>=unlock?options(cl?.subs||[],selected):"");
+const unlock=classUnlock(cl,val("edition"));
+const available=[...new Set([...(cl?.subs||[]),...(selected&&cl?.id===c.cls&&selected===c.sub?[selected]:[])])];
+$("sub").innerHTML='<option value="">Sem subclasse</option>'+options(available,selected);
+$("subHint").textContent=available.length?`Desbloqueio normal: nível ${unlock}. Antes desse nível, a escolha é apenas planeada ou uma exceção autorizada pelo Mestre.`:"Não existem subclasses registadas para esta classe. Podes criar uma classe Homebrew na Biblioteca.";
 }
 function lists(){
 const edition=val("edition");
@@ -263,6 +266,8 @@ btn("cancel",()=>go("Ficha"));
 btn("saveChar",async()=>{
 const x=read();
 if(!x.name)return alert("Introduz o nome.");
+const chosen=classList(x.edition).find(cl=>cl.id===x.cls);
+if(x.sub&&x.level<classUnlock(chosen,x.edition)&&!(x.sub===c.sub&&x.cls===c.cls&&x.edition===c.edition&&x.level===c.level)&&!confirm("Subclasse antes do nível normal. Guardar como escolha planeada ou exceção autorizada pelo Mestre?"))return;
 $("saveChar").disabled=true;
 try{
 const photo=await imageFile($("portrait").files[0]);
