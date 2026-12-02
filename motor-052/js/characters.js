@@ -39,7 +39,7 @@ function pack(c,d){
     date:new Date().toISOString(),
     character:clone(c),
     races:clone(d.races.filter(r=>r.id===c.race)),
-    classes:clone(d.classes.filter(r=>r.id===c.cls))
+    classes:clone(d.classes.filter(r=>r.id===c.cls||(c.multiclass||[]).some(x=>x.cls===r.id)))
   };
 }
 
@@ -248,6 +248,7 @@ render = function(){
       data.classes,p.classes,c.cls
     );
 
+    if(Array.isArray(c.multiclass))for(const r of c.multiclass)r.cls=mergeRule(data.classes,p.classes,r.cls);
     const existing=data.characters.findIndex(
       x=>x.id===c.id
     );

@@ -151,6 +151,13 @@ return [...classes,...db.classes].filter(c=>c.edition==="Ambas"||c.edition===edi
 function fresh(){
 return {id:uid(),name:"",type:"Aventureiro",edition:"2014",race:"r0",cls:"c4",sub:"",level:1,xp:0,base:[15,14,13,12,10,8],origin:zero(),hp:null,hpOverride:"",acOverride:"",speedOverride:"",portrait:"",accent:"#d5b36c",items:[],coins:{Platina:0,Ouro:0,Prata:0,Cobre:0,Electro:0},skills:{},notes:"",background:""};
 }
+// Secondary classes are optional; legacy characters keep their original fields.
+function multiRows(c){return Array.isArray(c.multiclass)?c.multiclass:[];}
+function primaryLevel(c){return c.level-multiRows(c).reduce((a,r)=>a+num(r.level),0);}
+function findClass(id){return [...classes,...db.classes].find(r=>r.id===id);}
+function multiHP(c,con){const die=findClass(c.cls)?.die||8;return Math.max(1,die+con)+(primaryLevel(c)-1)*Math.max(1,Math.floor(die/2)+1+con)+multiRows(c).reduce((a,r)=>a+r.level*Math.max(1,Math.floor((findClass(r.cls)?.die||8)/2)+1+con),0);}
+function multiSummary(c){const rows=multiRows(c);return classSummary(findClass(c.cls),c.edition,primaryLevel(c),c.sub)+rows.map(r=>classSummary(findClass(r.cls),r.edition,r.level,r.sub)).join('')+(rows.length?`<section><h3>Múltiplos Caminhos</h3>${[{cls:c.cls,level:primaryLevel(c),sub:c.sub},...rows].map(r=>`<p>${esc(findClass(r.cls)?.name||r.cls)} · Nv. ${r.level} · ${r.level}d${findClass(r.cls)?.die||8} · ${esc(r.sub||'Sem subclasse')}</p>`).join('')}<small>Salvaguardas da classe inicial; outras proficiências são manuais. Ataques Extra não se acumulam.</small></section>`:'');}
+function multiRequirement(id,s){const req=[[0],[5],[4],[4],[0,1],[1,4],[0,5],[1,4],[1],[5],[5],[3],[3]][classes.findIndex(r=>r.id===id)];return !req|| (id==='c4'?req.some(i=>s[i]>=13):req.every(i=>s[i]>=13));}
 function calc(c){
 const r=[...races,...modern,...db.races].find(r=>r.id===c.race);
 const cl=[...classes,...db.classes].find(r=>r.id===c.cls);
@@ -159,7 +166,7 @@ const scores=c.base.map((b,i)=>num(b)+num(r?.bonus?.[i])+num(cl?.bonus?.[i])+num
 const mods=scores.map(v=>Math.floor((v-10)/2));
 const prof=2+Math.floor((c.level-1)/4);
 const die=cl?.die||8;
-const autoHP=Math.max(1,die+mods[2])+(c.level-1)*Math.max(1,Math.floor(die/2)+1+mods[2]);
+const autoHP=multiHP(c,mods[2]);
 const hp=c.hpOverride!==""?Math.max(1,num(c.hpOverride)):autoHP;
 const ac=10+mods[1]+equipped.reduce((s,i)=>s+num(i.ac),0);
 return {r,cl,scores,mods,prof,hp,ac:c.acOverride!==""?num(c.acOverride):ac,speed:c.speedOverride!==""?num(c.speedOverride):r?.speed||9};
@@ -215,11 +222,11 @@ const hp=Math.max(0,Math.min(d.hp,c.hp??d.hp));
 const next=xpTable[c.level];
 const start=xpTable[c.level-1]||0;
 const progress=next?Math.max(0,Math.min(100,(c.xp-start)/(next-start)*100)):100;
-$("sheet").innerHTML=`<section>${img(c.portrait,"portrait","⚔️")}<h2>${esc(c.name)}</h2><p>${esc(d.r?.name||"")} ${esc(d.r?.sub||"")} · ${esc(d.cl?.name||"")} ${esc(c.sub)} · Nível ${c.level}</p><small>Regras ${esc(c.edition)}</small><h3>Vida: ${hp}/${d.hp}</h3><div class="bar"><div style="width:${hp/d.hp*100}%;background:#b24c4c"></div></div><div class="grid"><button id="damage">− Dano</button><button id="heal">+ Cura</button></div><h3>XP: ${c.xp} / ${next??"Máximo"}</h3><div class="bar"><div style="width:${progress}%"></div></div><button id="xpadd">+ Experiência</button><button id="levelup" class="secondary">Subir nível</button></section>
+$("sheet").innerHTML=`<section>${img(c.portrait,"portrait","⚔️")}<h2>${esc(c.name)}</h2><p>${esc(d.r?.name||"")} ${esc(d.r?.sub||"")} · ${esc(d.cl?.name||"")} ${esc(c.sub)}${multiRows(c).map(r=>" / "+esc(findClass(r.cls)?.name||r.cls)+" "+r.level).join("")} · Nível ${c.level}</p><small>Regras ${esc(c.edition)}</small><h3>Vida: ${hp}/${d.hp}</h3><div class="bar"><div style="width:${hp/d.hp*100}%;background:#b24c4c"></div></div><div class="grid"><button id="damage">− Dano</button><button id="heal">+ Cura</button></div><h3>XP: ${c.xp} / ${next??"Máximo"}</h3><div class="bar"><div style="width:${progress}%"></div></div><button id="xpadd">+ Experiência</button><button id="levelup" class="secondary">Subir nível</button></section>
 <div class="stats">${attrs.map((a,i)=>`<div class="stat"><small>${a}</small><strong>${d.scores[i]}</strong>${signed(d.mods[i])}</div>`).join("")}</div>
 <section class="grid"><div>Armadura <h2>${d.ac}</h2></div><div>Proficiência <h2>+${d.prof}</h2></div><div>Iniciativa <h2>${signed(d.mods[1])}</h2></div><div>Velocidade <h2>${d.speed} m</h2></div></section>
 <section><h3>Salvaguardas</h3>${attrs.map((a,i)=>`<p>${a}: ${signed(d.mods[i]+((d.cl?.saves||"").split(",").includes(a)?d.prof:0))}</p>`).join("")}<h3>Perícias</h3>${skills.map(([s,i])=>`<label>${s}: ${signed(d.mods[i]+d.prof*num(c.skills[s]))}</label><select data-skill="${esc(s)}">${["Sem proficiência","Proficiência","Especialização"].map((x,j)=>`<option value="${j}" ${num(c.skills[s])===j?"selected":""}>${x}</option>`).join("")}</select>`).join("")}</section>
-<section><h3>História e habilidades</h3><p>${esc(c.notes)}</p><p>${esc(d.r?.notes||"")}</p><p>${esc(d.cl?.notes||"")}</p>${originSummary(d.r,c)}${classSummary(d.cl,c.edition,c.level,c.sub)}</section><button id="edit">Editar personagem</button>`;
+<section><h3>História e habilidades</h3><p>${esc(c.notes)}</p><p>${esc(d.r?.notes||"")}</p><p>${esc(d.cl?.notes||"")}</p>${originSummary(d.r,c)}${multiSummary(c)}</section><button id="edit">Editar personagem</button>`;
 btn("edit",()=>{editing=JSON.parse(JSON.stringify(c));go("Editar")});
 async function changeHP(sign){
 const v=prompt("Quantidade de pontos de vida","1");
@@ -229,7 +236,7 @@ c.hp=Math.max(0,Math.min(d.hp,hp+sign*Math.max(0,num(v))));await save();render()
 btn("damage",()=>changeHP(-1));
 btn("heal",()=>changeHP(1));
 btn("xpadd",async()=>{const v=prompt("XP a adicionar","100");if(v===null)return;c.xp=Math.max(0,c.xp+num(v));await save();render()});
-btn("levelup",async()=>{if(c.level<20){c.level++;await save();render()}});
+btn("levelup",async()=>{if(c.level<20){if(multiRows(c).length){editing=JSON.parse(JSON.stringify(c));go("Editar");return;}c.level++;await save();render()}});
 document.querySelectorAll("[data-skill]").forEach(el=>el.onchange=async()=>{c.skills[el.dataset.skill]=num(el.value);await save();render()});
 }
 function edit(c){
@@ -240,8 +247,8 @@ app.innerHTML=`<section><h2>Editar personagem</h2>
 <label>Raça / Sub-raça</label><select id="race"></select>
 <label>Classe</label><select id="cls"></select>
 <label>Subclasse</label><select id="sub"></select><small id="subHint"></small>
-<label>Antecedente</label><input id="background" value="${esc(c.background)}"><small>Em 2024, introduz os bónus do antecedente nos campos de origem / extra abaixo. Os valores existentes não são substituídos.</small><div id="originInfo"></div><details><summary>Características de origem — alterações manuais</summary>${originFields(c.originDetails||{},true)}</details>
-<div class="grid"><div><label>Nível</label><input type="number" id="level" min="1" max="20" value="${c.level}"></div><div><label>XP</label><input type="number" id="xp" min="0" value="${c.xp}"></div></div>
+<section><h3>Múltiplos Caminhos</h3><small>O nível abaixo é o nível da classe inicial. O total inclui as classes secundárias.</small><div id="multiRows"></div><button type="button" id="multiAdd" class="secondary">+ Classe secundária</button><p id="multiTotal"></p></section><label>Antecedente</label><input id="background" value="${esc(c.background)}"><small>Em 2024, introduz os bónus do antecedente nos campos de origem / extra abaixo. Os valores existentes não são substituídos.</small><div id="originInfo"></div><details><summary>Características de origem — alterações manuais</summary>${originFields(c.originDetails||{},true)}</details>
+<div class="grid"><div><label>Nível</label><input type="number" id="level" min="1" max="20" value="${primaryLevel(c)}"></div><div><label>XP</label><input type="number" id="xp" min="0" value="${c.xp}"></div></div>
 <h3>Atributos base</h3><div class="stats">${attrs.map((a,i)=>`<div><label>${a}</label><input id="base${i}" type="number" value="${c.base[i]}"><label>Bónus de origem / extra</label><input id="origin${i}" type="number" value="${c.origin[i]}"></div>`).join("")}</div>
 <div id="preview"></div>
 <h3>Valores manuais (opcionais)</h3>
@@ -252,6 +259,9 @@ app.innerHTML=`<section><h2>Editar personagem</h2>
 <label>Cor do tema</label><input id="accent" type="color" value="${esc(c.accent)}">
 <label>História, habilidades e notas</label><textarea id="notes">${esc(c.notes)}</textarea>
 <button id="saveChar">Guardar personagem</button><button id="cancel" class="secondary">Cancelar</button></section>`;
+let secondary=JSON.parse(JSON.stringify(multiRows(c)));
+function drawMulti(){const host=$("multiRows");host.innerHTML=secondary.map((r,i)=>{const list=classList(r.edition);const cl=findClass(r.cls);return `<section><label>Edição</label><select data-me="${i}">${options(["2014","2024","Homebrew"],r.edition)}</select><label>Classe secundária</label><select data-mc="${i}">${list.map(x=>`<option value="${esc(x.id)}" ${x.id===r.cls?'selected':''}>${esc(x.name)}</option>`).join('')}</select><label>Subclasse</label><select data-ms="${i}"><option value="">Sem subclasse</option>${options([...new Set([...subCatalog(cl,r.edition).map(x=>x.name),...(r.sub?[r.sub]:[])])],r.sub)}</select><small>Desbloqueio: nível ${subUnlock(cl,r.edition,r.sub)}</small><label>Nível</label><input type="number" min="1" max="20" data-ml="${i}" value="${r.level}"><button type="button" data-mr="${i}">Remover classe</button></section>`}).join('');for(const e of host.querySelectorAll('select,input,button')){const d=e.dataset;if(d.mr!==undefined)e.onclick=()=>{secondary.splice(+d.mr,1);drawMulti();preview()};else e.onchange=()=>{if(d.me!==undefined){const r=secondary[+d.me];r.edition=e.value;r.cls=classList(r.edition)[0]?.id||'';r.sub='';}if(d.mc!==undefined){const r=secondary[+d.mc];r.cls=e.value;r.sub='';}if(d.ms!==undefined)secondary[+d.ms].sub=e.value;if(d.ml!==undefined)secondary[+d.ml].level=Math.max(1,Math.min(20,Math.floor(num(e.value,1))));drawMulti();preview();};}}
+btn('multiAdd',()=>{const ed=val('edition'),used=new Set([val('cls'),...secondary.map(r=>r.cls)]),cl=classList(ed).find(x=>!used.has(x.id));if(!cl)return alert('Sem outras classes disponíveis.');secondary.push({cls:cl.id,edition:ed,sub:'',level:1});drawMulti();preview();});
 function subs(selected){
 const cl=classList(val("edition")).find(x=>x.id===val("cls"));
 const unlock=subUnlock(cl,val("edition"),selected);
@@ -266,14 +276,15 @@ $("cls").innerHTML=classList(edition).map(r=>`<option value="${esc(r.id)}" ${r.i
 subs(c.sub);
 }
 function read(){
-return {...c,originDetails:readOriginFields(true),name:val("name").trim(),type:val("type"),edition:val("edition"),race:val("race"),cls:val("cls"),sub:val("sub"),level:Math.max(1,Math.min(20,Math.floor(n("level")))),xp:Math.max(0,n("xp")),base:attrs.map((a,i)=>n("base"+i)),origin:attrs.map((a,i)=>n("origin"+i)),background:val("background"),notes:val("notes"),hpOverride:val("hpOverride"),acOverride:val("acOverride"),speedOverride:val("speedOverride"),accent:val("accent")};
+return {...c,originDetails:readOriginFields(true),name:val("name").trim(),type:val("type"),edition:val("edition"),race:val("race"),cls:val("cls"),sub:val("sub"),multiclass:secondary.map(r=>({...r})),level:Math.max(1,Math.min(20,Math.floor(n("level"))))+secondary.reduce((a,r)=>a+r.level,0),xp:Math.max(0,n("xp")),base:attrs.map((a,i)=>n("base"+i)),origin:attrs.map((a,i)=>n("origin"+i)),background:val("background"),notes:val("notes"),hpOverride:val("hpOverride"),acOverride:val("acOverride"),speedOverride:val("speedOverride"),accent:val("accent")};
 }
 function preview(){
-const d=calc(read());
+const x=read(),d=calc(x);
+$("multiTotal").textContent="Nível total: "+x.level+(x.level>20?" — máximo 20":"");
 $("originInfo").innerHTML=originSummary(d.r,read());
 $("preview").innerHTML=`<h3>Resultado automático</h3><div class="stats">${attrs.map((a,i)=>`<div class="stat">${a}<strong>${d.scores[i]}</strong>${signed(d.mods[i])}</div>`).join("")}</div><p>PV: ${d.hp} · CA: ${d.ac} · Proficiência: +${d.prof} · Velocidade: ${d.speed} m</p>`;
 }
-lists();preview();
+lists();drawMulti();preview();
 $("edition").onchange=()=>{lists();preview()};
 $("cls").onchange=()=>{subs("");preview()};
 $("level").oninput=()=>{subs(val("sub"));preview()};
@@ -282,8 +293,13 @@ btn("cancel",()=>go("Ficha"));
 btn("saveChar",async()=>{
 const x=read();
 if(!x.name)return alert("Introduz o nome.");
+if(x.level>20)return alert('O nível total não pode exceder 20.');
+const rows=multiRows(x),ids=[x.cls,...rows.map(r=>r.cls)];if(new Set(ids).size!==ids.length)return alert('Não podes repetir a mesma classe.');
+if(rows.some(r=>!classList(r.edition).some(cl=>cl.id===r.cls)))return alert('Classe secundária inválida.');
+const scores=calc({...x,items:[]}).scores;
+if(rows.length&&(!ids.every(id=>multiRequirement(id,scores))||rows.some(r=>r.edition!==x.edition||r.sub&&r.level<subUnlock(findClass(r.cls),r.edition,r.sub)))&&!confirm('Existem requisitos de atributos, edição ou subclasse por cumprir. Autorizar exceção / escolha planeada?'))return;
 const chosen=classList(x.edition).find(cl=>cl.id===x.cls);
-if(x.sub&&x.level<subUnlock(chosen,x.edition,x.sub)&&!(x.sub===c.sub&&x.cls===c.cls&&x.edition===c.edition&&x.level===c.level)&&!confirm("Subclasse antes do nível normal. Guardar como escolha planeada ou exceção autorizada pelo Mestre?"))return;
+if(x.sub&&primaryLevel(x)<subUnlock(chosen,x.edition,x.sub)&&!(x.sub===c.sub&&x.cls===c.cls&&x.edition===c.edition&&x.level===c.level)&&!confirm("Subclasse antes do nível normal. Guardar como escolha planeada ou exceção autorizada pelo Mestre?"))return;
 $("saveChar").disabled=true;
 try{
 const photo=await imageFile($("portrait").files[0]);
