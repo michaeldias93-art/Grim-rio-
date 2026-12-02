@@ -1,4 +1,4 @@
-const CACHE = 'grimorio-shell-0564-v1';
+const CACHE = 'grimorio-shell-0565-v1';
 const ROOT = new URL('./', self.location.href);
 const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation'].map(n=>'motor-052/js/'+n+'.js')];
 const urls = paths.map(p=>new URL(p,ROOT).href);
@@ -35,4 +35,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.5.6.4',notes:['Ícones vetoriais e separadores destacados','Salvaguardas compactas e botões de dano e cura','Controlo de áudio no cabeçalho e acabamento visual']});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.5.6.5',notes:['Tema independente do painel inicial','Imagens, mensagem, secções e atalhos personalizados','Enquadramento dos retratos e reposição do painel']});});
