@@ -1,6 +1,6 @@
-const CACHE = 'grimorio-shell-063-v1';
+const CACHE = 'grimorio-shell-064-v1';
 const ROOT = new URL('./', self.location.href);
-const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation'].map(n=>'motor-052/js/'+n+'.js')];
+const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css', ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation','knowledge'].map(n=>'motor-052/js/'+n+'.js')];
 const urls = paths.map(p=>new URL(p,ROOT).href);
 const index = urls[0];
 self.addEventListener('install', event=>{
@@ -35,4 +35,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.3',notes:["Múltiplos Caminhos", "Classes secundárias e progressão individual", "Nível total e pontos de vida"]});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.4',notes:["Talentos e Conhecimentos", "Compêndio e editor Homebrew", "Meia proficiência"]});});
