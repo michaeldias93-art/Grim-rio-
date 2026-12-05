@@ -231,7 +231,7 @@ btn("edit",()=>{editing=JSON.parse(JSON.stringify(c));go("Editar")});
 async function changeHP(sign){
 const v=prompt("Quantidade de pontos de vida","1");
 if(v===null)return;
-c.hp=Math.max(0,Math.min(d.hp,hp+sign*Math.max(0,num(v))));await save();render();
+if(window.grimVitalChange){await window.grimVitalChange(c,sign,Math.max(0,num(v)));return;}c.hp=Math.max(0,Math.min(d.hp,hp+sign*Math.max(0,num(v))));await save();render();
 }
 btn("damage",()=>changeHP(-1));
 btn("heal",()=>changeHP(1));
