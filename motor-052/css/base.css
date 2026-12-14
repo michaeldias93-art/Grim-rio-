@@ -108,3 +108,22 @@ html.grim-art-home .grim-home-card,html.grim-art-home .grim-home-shortcuts butto
 html.grim-art-home .grim-home-card{padding:5px!important}.grim-art-home .grim-home-portrait{border:2px solid #a87c36;border-radius:2px;box-sizing:border-box}.grim-art-home .grim-home-card strong{text-align:center;background:linear-gradient(#3d301c,#110e09);border-block:1px solid #b98c42;padding:7px 2px;color:#ffe3a2;font-size:19px}.grim-art-home .grim-home-card small{text-align:center}.grim-art-home .grim-home-life{height:10px;border:1px solid #b88d47;background:#2c100c}.grim-art-home .grim-home-life span{background:linear-gradient(#ff8762,#a41910 55%,#5f0806)}
 html.grim-art-home .grim-home-shortcuts button{min-height:100px;padding:5px!important;font-size:14px;overflow:hidden}.grim-art-shortcut{width:100%;height:65px;object-fit:cover;display:block}.grim-art-home .grim-home-shortcuts button span:last-child{padding:4px 0}.grim-art-home #app{padding-bottom:80px}.grim-art-home #app:after{content:'';display:block;height:35px;background:url('grim-desk.webp') center/cover;border-block:1px solid #aa803d;margin-top:16px}
 .grim-art-login{box-sizing:border-box;width:min(96vw,460px);max-height:94dvh;overflow:auto;background:linear-gradient(#10160b30,#080b08bb),url('grim-portal.webp') center/cover;color:#25180b;border:5px double #c69b50;border-radius:4px;padding:14px;text-align:center;box-shadow:0 0 35px #000}.grim-art-login::backdrop{background:#000d}.grim-art-login>img{width:100%;max-width:340px}.grim-art-login section{background:radial-gradient(ellipse,#f0d7a2,#b68b50);color:#25180b;border:4px double #765022;padding:15px}.grim-art-login h2{font-family:Georgia,serif;color:#291b0e}.grim-art-login label{text-align:left;display:block;color:#291b0e}.grim-art-login input{background:#19251b;color:#fff4d8;border:2px solid #a77c36}.grim-art-login button{width:100%;min-height:48px;margin-top:10px}.grim-art-login button:disabled{opacity:.55}
+
+/* Portal full screen, isolated from character theme overrides */
+html body dialog.grim-portal-full{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:0;background:#100e0a;color:#291a0d;overflow:auto;overscroll-behavior:contain;box-shadow:none;text-align:center; font-family:Georgia,serif;}
+html body dialog.grim-portal-full::backdrop{background:#100e0a}
+.grim-portal-full .portal-crown{width:min(100%,520px);margin:auto;position:relative;background:#100e0a;}
+.grim-portal-full .portal-crown img{display:block;width:100%;height:auto;max-height:30dvh;object-fit:contain;}
+html body .grim-portal-full .portal-paper{position:relative;width:min(94%,480px);margin:0 auto;padding:16px clamp(16px,5vw,32px);border:8px ridge #a77936;border-radius:5px;background:radial-gradient(ellipse at center,#f4dfae 20%,#d1a96b 78%,#9a6836);box-shadow:inset 0 0 25px #75491c,0 0 18px #000; color:#291a0d;}
+html body .grim-portal-full .portal-paper h2{color:#291a0d;font-size:clamp(23px,6vw,32px);margin:0 0 6px;text-shadow:0 1px #fff2c9;}
+html body .grim-portal-full .portal-note{color:#50351d;font:13px system-ui;margin:0 0 12px;}
+html body .grim-portal-full label{color:#291a0d;font-weight:bold;font-size:14px;margin:6px 0;}
+html body .grim-portal-full input{background:#182219!important;color:#fff0cd!important;border:3px ridge #b58b42!important;border-radius:3px;min-height:44px;margin:4px 0;opacity:1;}
+html body .grim-portal-full input::placeholder{color:#d5c6a6;opacity:1;}
+html body .grim-portal-full button{min-height:44px;margin:5px 0;padding:8px 6px;font-size:16px;border:4px ridge #cba14f!important;clip-path:polygon(4% 0,96% 0,100% 20%,100% 80%,96% 100%,4% 100%,0 80%,0 20%);}
+html body .grim-portal-full .portal-enter{background:linear-gradient(#174e29,#06220f)!important;color:#ffe9b7!important;opacity:.72;}
+html body .grim-portal-full .portal-local{background:linear-gradient(#175c2e,#082811)!important;color:#fff1c7!important;box-shadow:inset 0 0 12px #c7a34e66;}
+.grim-portal-full .portal-or{color:#50351d;font-weight:bold;}
+.grim-portal-full .portal-future{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+html body .grim-portal-full .portal-future button{font-size:13px;opacity:.7;}
+.grim-portal-full .portal-desk{display:block;width:min(100%,520px);max-width:none!important;margin:0 auto;height:auto;}
