@@ -127,3 +127,18 @@ html body .grim-portal-full .portal-local{background:linear-gradient(#175c2e,#08
 .grim-portal-full .portal-future{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
 html body .grim-portal-full .portal-future button{font-size:13px;opacity:.7;}
 .grim-portal-full .portal-desk{display:block;width:min(100%,520px);max-width:none!important;margin:0 auto;height:auto;}
+
+/* 0.6.6.5: illustrated portal, scalable independent controls */
+html body dialog.grim-portal-full[open]{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:100dvh;background:radial-gradient(ellipse at center,#34261a,#100e0a 85%);}
+.grim-portal-full .portal-crown{flex:0 0 auto;width:min(100%,520px);}
+.grim-portal-full .portal-crown img{width:100%;max-height:none;object-fit:contain;}
+html body .grim-portal-full .portal-paper{box-sizing:border-box;flex:0 0 auto;width:min(96%,500px);margin:-8px auto 0;padding:14px clamp(12px,4vw,25px);border:22px solid transparent;border-image:url('portal-frame.webp') 95 85 95 85 stretch;background:radial-gradient(ellipse at center,#fff0ca55,#80501e44),url('portal-paper.webp') repeat;background-clip:padding-box;box-shadow:none;border-radius:0;}
+html body .grim-portal-full .portal-paper h2{font-size:clamp(22px,5.6vw,30px);margin:0 0 5px;}
+html body .grim-portal-full .portal-note{font-size:12px;margin:0 0 8px;}
+html body .grim-portal-full label{margin:4px 0;font-size:14px;}
+html body .grim-portal-full input{min-height:44px;margin:3px 0;padding:7px 10px;box-shadow:inset 0 0 8px #000;}
+html body .grim-portal-full button{box-sizing:border-box;clip-path:none;min-height:46px;margin:4px 0;padding:5px 4px;border:12px solid transparent!important;border-image:url('portal-button.webp') 37 78 37 78 stretch!important;background-clip:padding-box!important;line-height:1.15;box-shadow:none;}
+html body .grim-portal-full .portal-local{background:radial-gradient(ellipse,#226c37,#082411)!important;background-clip:padding-box!important;}
+html body .grim-portal-full .portal-future button{font-size:12px;min-width:0;}
+.grim-portal-full .portal-desk{flex:1 0 auto;min-height:85px;max-height:28dvh;object-fit:cover;object-position:center bottom;width:min(100%,520px);}
+@media(max-width:360px){html body .grim-portal-full .portal-paper{border-width:17px;padding:10px;}html body .grim-portal-full button{font-size:14px;}}
