@@ -74,3 +74,22 @@ html.grim-dashboard dialog{max-width:calc(100vw - 24px);max-height:85dvh;overflo
 html.grim-dashboard #status{right:10px;overflow-wrap:anywhere}
 @media(max-width:360px){html.grim-dashboard main{padding-inline:8px}html.grim-dashboard main section{padding:10px}.grim-sheet-identity{grid-template-columns:minmax(0,90px) minmax(0,1fr);gap:8px}.grim-home-shortcuts{gap:5px}.grim-session-tools{gap:4px}.grim-session-tools button{padding-inline:8px}.grim-sheet-tabs{gap:4px}.stat{padding:6px}.stat strong{font-size:21px}}
 @media(prefers-reduced-motion:reduce){html.grim-dashboard #status{transition:none}}
+
+/* 0.6.6.1 — compact navigation */
+html.grim-dashboard header{display:flex;align-items:center;gap:6px;min-height:60px;padding:8px 48px 8px 12px;text-align:left;flex-wrap:wrap}
+html.grim-dashboard header h1{font-size:clamp(18px,5vw,25px);letter-spacing:1.5px;flex:1;min-width:0}
+html.grim-dashboard header small{display:none}
+html.grim-dashboard header .grim-session-tools{margin:0;gap:3px;flex-wrap:nowrap}
+html.grim-dashboard header .grim-session-tools button{width:44px;height:44px;min-height:44px;padding:4px;font-size:21px}
+html.grim-dashboard header .audio-float{top:8px;width:40px;height:44px}
+.grim-character-toolbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 6px}
+.grim-character-toolbar select{flex:1 1 130px;min-width:0;width:auto;font-size:14px;padding:8px;min-height:44px;margin:0}
+.grim-character-toolbar #new{width:44px;min-height:44px;margin:0;padding:4px;font-size:24px}
+.grim-character-toolbar .grim-compact-mode{font-size:11px;min-height:44px;margin:0;padding:6px}
+.grim-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html.grim-dashboard .grim-sheet-tabs{gap:4px;margin:8px 0}
+html.grim-dashboard .grim-sheet-tabs button{flex-direction:row;gap:4px;min-height:44px;padding:5px 2px;font-size:clamp(10px,3vw,13px)}
+.grim-sheet-tabs .grim-vector{width:18px;height:18px}
+.grim-login-preview{width:min(92vw,400px);background:#171b18;color:#eee6d8;border:1px solid #d5b36c;border-radius:16px;padding:20px;text-align:center}
+.grim-login-preview::backdrop{background:#000b}.grim-login-preview img{width:88px;border-radius:14px}.grim-login-preview button{width:100%;min-height:44px}.grim-login-preview input{opacity:.65}
+@media(max-width:350px){html.grim-dashboard header .grim-session-tools button{width:38px}html.grim-dashboard .grim-sheet-tabs button{flex-direction:column}}
