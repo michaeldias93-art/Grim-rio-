@@ -1,6 +1,6 @@
-const CACHE = 'grimorio-shell-0664-login-v1';
+const CACHE = 'grimorio-shell-0665-login-v1';
 const ROOT = new URL('./', self.location.href);
-const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css','motor-052/css/login-crown.webp','motor-052/css/login-desk.webp', ...['logo','portal','desk','combat','bag','coins','party','map','book'].map(n=>'motor-052/css/grim-'+n+'.webp'), ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation','knowledge','soul','vitality','harmony','identity','art'].map(n=>'motor-052/js/'+n+'.js')];
+const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css','motor-052/css/login-crown.webp','motor-052/css/login-desk.webp','motor-052/css/portal-frame.webp','motor-052/css/portal-button.webp','motor-052/css/portal-paper.webp', ...['logo','portal','desk','combat','bag','coins','party','map','book'].map(n=>'motor-052/css/grim-'+n+'.webp'), ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation','knowledge','soul','vitality','harmony','identity','art'].map(n=>'motor-052/js/'+n+'.js')];
 const urls = paths.map(p=>new URL(p,ROOT).href);
 const index = urls[0];
 self.addEventListener('install', event=>{
@@ -35,4 +35,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.6.4',notes:["Login em ecrã inteiro", "Pergaminho e contraste corrigidos", "Acesso local preservado"]});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.6.5',notes:["Pergaminho texturado", "Molduras ilustradas e botões ornamentados", "Acesso local preservado"]});});
