@@ -298,3 +298,17 @@ html body dialog.grim-avatar-dialog{position:fixed;inset:0;margin:auto;width:min
 .grim-avatar-dialog .av-message{margin:0;color:#c2dba9;font-size:12px;min-height:16px;overflow-wrap:anywhere}
 @media(min-width:520px){.grim-avatar-dialog .av-tools{grid-template-columns:1fr 1fr 44px 44px 1.2fr}.grim-avatar-dialog .av-tools .av-button:last-child{grid-column:auto}}
 @media(max-height:700px){.grim-avatar-dialog .av-canvas{height:clamp(220px,43dvh,380px)}}
+
+/* Avatares Vivos II — lightweight printable-style configuration under the stage. */
+.grim-avatar-dialog .av-stage{background-size:cover;background-position:center 55%;background-repeat:no-repeat}
+.grim-avatar-dialog .av-config-block{display:grid;gap:8px;padding:12px;border:1px solid #6f5b39;border-radius:8px;background:#1a2a20}
+.grim-avatar-dialog .av-config-block h3{margin:0;color:#e8c98c!important;font:700 18px Georgia,serif}
+.grim-avatar-dialog .av-file{min-height:44px;background:#101b14!important;color:#e9dfc8!important;border:1px solid #77613f!important;margin:0;font:12px system-ui,sans-serif;padding:7px;max-width:100%}
+.grim-avatar-dialog .av-file-info{color:#d9c7a2;font-size:12px;overflow-wrap:anywhere}
+.grim-avatar-dialog .av-switches-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grim-avatar-dialog .av-switches-three .av-button{font-size:clamp(10px,2.7vw,12px);padding:7px 3px}
+.grim-avatar-dialog .av-anchors{border-top:1px solid #6f5b39;padding-top:8px;color:#e8d0a2}
+.grim-avatar-dialog .av-anchors summary{cursor:pointer;min-height:35px;font-weight:600}
+.grim-avatar-dialog .av-anchor-fields{display:grid;gap:7px;margin-top:8px}
+.grim-avatar-dialog .av-select:disabled,.grim-avatar-dialog .av-file:disabled{opacity:.55}
+.grim-avatar-dialog [hidden]{display:none!important}
