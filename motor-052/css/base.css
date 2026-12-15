@@ -208,3 +208,61 @@ html body .awakening-enter{position:relative;width:min(85%,340px);min-height:56p
 .loading-book{position:relative;width:88px;height:60px;background:linear-gradient(90deg,#d9b66f 48%,#69421d 50%,#e8c982 52%);border:4px solid #aa7832;border-radius:6px;perspective:220px;box-shadow:0 0 25px #3eff8866;}
 .loading-book i{position:absolute;left:50%;top:3px;bottom:3px;width:46%;background:repeating-linear-gradient(#f3d9a1 0 7px,#b58d50 8px 9px);border:1px solid #b68b49;transform-origin:left center;animation:grim-flip .65s linear infinite;}.loading-book i:nth-child(2){animation-delay:-.22s}.loading-book i:nth-child(3){animation-delay:-.44s}@keyframes grim-flip{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
 html[data-grim-motion=light] .awakening-particles i:nth-child(n+5){display:none}html[data-grim-motion=off] .awakening-particles{display:none}html[data-grim-motion=off] .awakening-glow,html[data-grim-motion=off] .loading-book i{animation:none}@media(prefers-reduced-motion:reduce){.awakening-particles{display:none}.awakening-glow,.loading-book i{animation:none!important}}
+
+/* 0.6.6.10 — Salão dos Aventureiros; all styles scoped to new area. */
+.grim-adventurer-salon{--salon-gold:#e9c989;--salon-ink:#f6ead2;--salon-muted:#c6ba9e;--salon-line:#9b784b;--salon-dark:#101c17;color:var(--salon-ink);overflow:hidden;background:radial-gradient(ellipse at 50% 0,#294331,#111c16 42%,#0b100e 100%);border:1px solid #977546;border-radius:12px;box-shadow:0 6px 24px #0007;padding:0 12px 14px;font-family:Georgia,serif}
+.grim-adventurer-salon *{min-width:0}
+.grim-adventurer-salon .salon-hero{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:180px;padding:24px 18px 17px;margin:0 -12px 0;background:linear-gradient(90deg,#0b1714ee 0%,#0b1714bb 48%,#10181222 100%),linear-gradient(0deg,#17271e 0%,transparent 65%),url('grim-portal.webp') right 35%/auto 155% no-repeat,#162b20;border-bottom:1px solid #a4804e}
+.salon-hero h2{color:#f6d69d!important;font:700 clamp(25px,6.7vw,39px)/1.07 Georgia,serif;margin:0 0 7px;letter-spacing:-.3px;text-shadow:0 2px 6px #000}
+.salon-hero p{margin:0 0 10px;color:#eee3c9;font:14px/1.35 system-ui,sans-serif;max-width:29ch}
+.grim-adventurer-salon .salon-btn{font:600 14px/1.2 system-ui,sans-serif;border:1px solid #967444!important;border-radius:6px;color:#f5e1b4!important;background:linear-gradient(#2c4435,#18291e)!important;box-shadow:none!important;padding:10px 12px;min-height:44px;margin:0;cursor:pointer}
+.grim-adventurer-salon .salon-btn:focus-visible{outline:2px solid #fbe0a4;outline-offset:3px}
+.grim-adventurer-salon .salon-btn:disabled{opacity:.42;cursor:default}
+.grim-adventurer-salon .salon-new{background:linear-gradient(#f2cf89,#b58a45)!important;color:#20170a!important;border-color:#ecc988!important}
+.salon-controls{padding:12px 0 3px}
+.salon-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#0b1410;border:1px solid #786644;border-radius:8px}
+.grim-adventurer-salon .salon-tab{font:600 clamp(10px,2.9vw,13px)/1.2 system-ui,sans-serif;padding:7px 2px;background:transparent!important;border-color:transparent!important;min-height:42px}
+.grim-adventurer-salon .salon-tab[aria-pressed=true]{background:linear-gradient(#ba9355,#eacb87)!important;border-color:#f6d294!important;color:#22180b!important}
+.salon-filters{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:7px;margin-top:12px}
+.grim-adventurer-salon .salon-filters input,.grim-adventurer-salon .salon-filters select{color:#f4ead5!important;background:#101b16!important;border:1px solid #77613f!important;font:14px system-ui,sans-serif;margin:0;min-height:44px;padding:9px 7px;border-radius:6px;width:100%}
+.salon-filters input::placeholder{color:#c6ba9e}
+.salon-count{font:12px system-ui,sans-serif;color:var(--salon-muted);margin:10px 0}
+.salon-grid,.salon-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.salon-card{border:1px solid #9a7949;background:linear-gradient(155deg,#25382a,#111b15);border-radius:8px;padding:5px;display:flex;flex-direction:column;box-shadow:0 2px 9px #0005;overflow:hidden}
+.salon-photo{position:relative;aspect-ratio:4/4.5;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#374c37,#111b15);border:1px solid #9a7949;border-radius:5px;isolation:isolate}
+.salon-photo .salon-img,.salon-photo .salon-overlay{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;max-height:none;max-width:none}
+.salon-photo .salon-overlay{object-fit:fill;pointer-events:none;transform:none}
+.salon-no-photo{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:#c4b38d;text-align:center}
+.salon-no-photo img{width:72%;max-width:130px;object-fit:contain;opacity:.72}
+.salon-no-photo small{color:#d2c49f;font:12px system-ui,sans-serif}
+.salon-card-body{display:flex;flex-direction:column;flex:1;padding:8px 4px 4px;gap:10px}
+.salon-identity h3{color:#f1d49a!important;font:700 clamp(16px,4.4vw,23px)/1.1 Georgia,serif;margin:0 0 4px;overflow-wrap:anywhere}
+.salon-identity p{font:12px/1.3 system-ui,sans-serif;color:#d9ceb7;margin:0 0 4px;overflow-wrap:anywhere}
+.salon-type{font:11px/1.2 system-ui,sans-serif;color:#b9cbb5;display:block;overflow-wrap:anywhere}
+.salon-stats{display:grid;gap:7px;margin-top:auto}
+.salon-meter-label{display:flex;justify-content:space-between;align-items:baseline;gap:3px;color:#e3ddcb;font:10px/1.2 system-ui,sans-serif}
+.salon-meter-label span:last-child{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.salon-meter-track{height:6px;border-radius:4px;background:#060c09;overflow:hidden;margin-top:4px;border:1px solid #716140}
+.salon-meter-track span{height:100%;display:block;background:linear-gradient(90deg,#488b56,#afe19b)}
+.salon-xp .salon-meter-track span{background:linear-gradient(90deg,#9c763b,#ffdc95)}
+.grim-adventurer-salon .salon-open{width:100%;font-size:12px}
+.salon-stage{background:linear-gradient(#293d2d,#101b15);border:1px solid #aa864f;border-radius:9px;overflow:hidden}
+.salon-stage-visual{position:relative;background:linear-gradient(0deg,#122b1cbb,#08141055),url('grim-portal.webp') center/cover;display:grid;place-items:center;padding:12px}
+.salon-stage-visual .salon-photo{width:min(100%,360px);height:clamp(210px,66vw,400px);aspect-ratio:auto;background:#0c1612aa}
+.salon-stage-visual .salon-img{object-fit:contain}
+.salon-stage-visual .salon-no-photo img{max-width:180px}
+.salon-pager{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:12px;text-align:center;padding:8px 11px;background:#101b15;border-top:1px solid #6c583b;border-bottom:1px solid #6c583b;font:13px system-ui,sans-serif;color:#e7d6b3}
+.grim-adventurer-salon .salon-pager button{font:25px/1 Georgia,serif;padding:0}
+.salon-stage-info{padding:14px;display:grid;gap:12px}
+.salon-stage-info .salon-identity h3{font-size:26px}
+.salon-stage-info .salon-meter-label{font-size:12px}
+.salon-stage-info .salon-open{font-size:14px}
+.salon-group{padding:10px 7px;background:linear-gradient(0deg,#11261bd9,#0b1810a0),url('grim-portal.webp') center/cover;border:1px solid #82653d;border-radius:8px}
+.salon-group .salon-photo{aspect-ratio:3/4}
+.salon-group .salon-body .salon-img{object-fit:contain}
+.salon-empty{text-align:center;padding:22px 10px;border:1px dashed #9a7949;border-radius:8px}
+.salon-empty h3{color:#f1d49a!important;margin:0 0 6px}
+.salon-empty p{font:14px system-ui,sans-serif;color:#e3d6bc}
+.salon-back{font-size:13px;min-height:44px}
+@media(min-width:640px){.grim-adventurer-salon{padding:0 20px 20px}.grim-adventurer-salon .salon-hero{margin:0 -20px;min-height:200px;flex-direction:row;align-items:flex-end;justify-content:space-between}.salon-grid,.salon-group{grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px}.salon-filters{grid-template-columns:2fr 1fr}.salon-card-body{padding:12px 8px 8px}.salon-stage-info{padding:18px}.salon-meter-label{font-size:12px}}
+@media(max-width:350px){.grim-adventurer-salon{padding:0 8px 10px}.grim-adventurer-salon .salon-hero{margin:0 -8px}.salon-filters{grid-template-columns:1fr}.salon-card-body{padding:6px 1px}.salon-identity h3{font-size:16px}.salon-meter-label{font-size:9px}}
