@@ -1352,7 +1352,7 @@ render=function(){
   if(lastProfile!==current){lastProfile=current;trackIndex=0;if(audio.enabled&&!paused)startMusic();}
   if(page==="Atlas" || page==="Áudio"){
     el("nav").innerHTML=[
-      "Ficha","Inventário","Carteira",
+      "Salão","Ficha","Inventário","Carteira",
       "Guilda","Homebrew","Atlas","Áudio","Mais"
     ].map(p=>`
       <button data-page="${p}"

@@ -201,8 +201,9 @@ function go(p){page=p;render()}
 function render(){
 const c=character();
 document.documentElement.style.setProperty("--accent",c?.accent||"#d5b36c");
-$("nav").innerHTML=["Ficha","Inventário","Carteira","Guilda","Homebrew","Mais"].map(p=>`<button data-page="${p}" class="${page===p?"":"secondary"}">${p}</button>`).join("");
+$("nav").innerHTML=["Salão","Ficha","Inventário","Carteira","Guilda","Homebrew","Mais"].map(p=>`<button data-page="${p}" class="${page===p?"":"secondary"}">${p}</button>`).join("");
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
+if(page==="Salão"){app.replaceChildren();return;}
 if(page==="Homebrew")return library();
 if(page==="Guilda")return guild();
 if(page==="Mais")return settings();
