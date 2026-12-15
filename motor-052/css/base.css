@@ -180,3 +180,16 @@ html.grim-art-home #app:after{display:none;}
 .enchanted-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:12px 9px;background:url('portal-paper.webp') center/cover;border:16px solid transparent;border-image:url('portal-frame.webp') 95 85 95 85 stretch;background-clip:padding-box;}
 html body .enchanted-tile{min-width:0;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px!important;margin:0!important;border:10px solid transparent!important;border-image:url('portal-button.webp') 37 78 37 78 stretch!important;background:radial-gradient(ellipse,#205035,#071b11)!important;background-clip:padding-box!important;color:#ffe8b5!important;font:bold clamp(14px,4vw,19px) Georgia,serif;box-shadow:none!important;line-height:1.15;}
 .enchanted-tile img{width:64px;height:48px;object-fit:contain;}.enchanted-tile:last-child{grid-column:1/-1;flex-direction:row;min-height:55px;}.enchanted-tile:focus-visible{outline:3px solid #fff2a1;outline-offset:2px;}.enchanted-desk{max-height:20dvh;object-fit:cover;}
+
+/* 0.6.6.8 — home only, login untouched */
+html.grim-art-home .enchanted-crown{max-height:none;object-fit:contain;width:100%;height:auto;}
+html.grim-art-home .grim-enchanted{background:#17140d!important;}
+html.grim-art-home .enchanted-grid{border:2px solid #a87b38;border-image:none;padding:10px;gap:8px;background:linear-gradient(#ead2a240,#b28a5140),url('portal-paper.webp') center/cover;}
+html.grim-art-home body .enchanted-tile{border:0!important;border-image:none!important;background: url('finish-frame.webp') center/100% 100% no-repeat,radial-gradient(ellipse,#214d32,#081b11)!important;background-clip:border-box!important;padding:12px 8px!important;min-height:100px;}
+html.grim-art-home .enchanted-tile img{width:90px;height:60px;object-fit:contain;filter:drop-shadow(0 2px 3px #0008);}
+html.grim-art-home .enchanted-tile:last-child img{width:48px;height:48px;}
+html.grim-art-home .enchanted-tile:last-child{min-height:65px;}
+html.grim-art-home .enchanted-desk{max-height:none;object-fit:contain;}
+html.grim-art-home #nav .grim-primary button{border:0;border-radius:0;background:url('finish-frame.webp') center/100% 100% no-repeat,linear-gradient(#34271a,#100e0b);padding:7px 3px;font-size:clamp(9px,2.5vw,12px);}
+html.grim-art-home #nav .grim-primary button[aria-current]{background:url('finish-frame.webp') center/100% 100% no-repeat,radial-gradient(#287347,#102a18);box-shadow:inset 0 0 10px #e6b95188;}
+html.grim-art-home .grim-salon-nav-icon{object-fit:contain;width:32px;height:28px;}
