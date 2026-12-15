@@ -193,3 +193,18 @@ html.grim-art-home .enchanted-desk{max-height:none;object-fit:contain;}
 html.grim-art-home #nav .grim-primary button{border:0;border-radius:0;background:url('finish-frame.webp') center/100% 100% no-repeat,linear-gradient(#34271a,#100e0b);padding:7px 3px;font-size:clamp(9px,2.5vw,12px);}
 html.grim-art-home #nav .grim-primary button[aria-current]{background:url('finish-frame.webp') center/100% 100% no-repeat,radial-gradient(#287347,#102a18);box-shadow:inset 0 0 10px #e6b95188;}
 html.grim-art-home .grim-salon-nav-icon{object-fit:contain;width:32px;height:28px;}
+
+/* Despertar: independent full-screen entrance, no database changes. */
+html body dialog.grim-awakening{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#10150e;color:#ffe8b5;overflow:hidden;z-index:9999;}
+.grim-awakening::backdrop{background:#10150e;}
+.awakening-scene{position:relative;width:100%;height:100%;background:#10150e url('enchanted-crown.webp') center/contain no-repeat;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:16px 12px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;isolation:isolate;}
+.awakening-glow{position:absolute;inset:38% 0 15%;background:radial-gradient(ellipse,#32ff8550,transparent 65%);mix-blend-mode:screen;animation:grim-pulse 3s ease-in-out infinite;pointer-events:none;}
+.awakening-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.awakening-particles i{position:absolute;left:var(--x);bottom:25%;width:4px;height:4px;border-radius:50%;background:#d9ffac;box-shadow:0 0 10px 3px #42ff88;animation:grim-rise var(--duration) var(--delay) linear infinite;}
+html body .awakening-enter{position:relative;width:min(85%,340px);min-height:56px;background:url('finish-frame.webp') center/100% 100% no-repeat,linear-gradient(#214b2e,#09190e)!important;color:#ffe4a0!important;font:bold 22px Georgia,serif;border:0!important;box-shadow:0 3px 20px #000b;}
+.awakening-setting{position:relative;display:flex;align-items:center;gap:8px;margin-top:8px;padding:4px 8px;background:#10150ee8;color:#ffe8b5;font-size:12px;}.awakening-setting select{width:auto;min-height:30px;font-size:12px;}
+@keyframes grim-pulse{50%{opacity:.35;transform:scale(.92)}}@keyframes grim-rise{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translate(24px,-55dvh);opacity:0}}
+#grim-loading[hidden]{display:none!important}#grim-loading{position:fixed;inset:0;z-index:99999;background:#080e0be8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#ffe5a4;font:bold 18px Georgia,serif;pointer-events:none;}
+.loading-book{position:relative;width:88px;height:60px;background:linear-gradient(90deg,#d9b66f 48%,#69421d 50%,#e8c982 52%);border:4px solid #aa7832;border-radius:6px;perspective:220px;box-shadow:0 0 25px #3eff8866;}
+.loading-book i{position:absolute;left:50%;top:3px;bottom:3px;width:46%;background:repeating-linear-gradient(#f3d9a1 0 7px,#b58d50 8px 9px);border:1px solid #b68b49;transform-origin:left center;animation:grim-flip .65s linear infinite;}.loading-book i:nth-child(2){animation-delay:-.22s}.loading-book i:nth-child(3){animation-delay:-.44s}@keyframes grim-flip{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+html[data-grim-motion=light] .awakening-particles i:nth-child(n+5){display:none}html[data-grim-motion=off] .awakening-particles{display:none}html[data-grim-motion=off] .awakening-glow,html[data-grim-motion=off] .loading-book i{animation:none}@media(prefers-reduced-motion:reduce){.awakening-particles{display:none}.awakening-glow,.loading-book i{animation:none!important}}
