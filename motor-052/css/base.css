@@ -142,3 +142,29 @@ html body .grim-portal-full .portal-local{background:radial-gradient(ellipse,#22
 html body .grim-portal-full .portal-future button{font-size:12px;min-width:0;}
 .grim-portal-full .portal-desk{flex:1 0 auto;min-height:85px;max-height:28dvh;object-fit:cover;object-position:center bottom;width:min(100%,520px);}
 @media(max-width:360px){html body .grim-portal-full .portal-paper{border-width:17px;padding:10px;}html body .grim-portal-full button{font-size:14px;}}
+
+/* Salão dos Aventureiros */
+html.grim-art-home:not(.grim-background) body{background:#15100b url('grim-portal.webp') center top/cover fixed no-repeat;}
+html.grim-art-home #app{max-width:760px;padding:8px 10px 85px;}
+html.grim-art-home .grim-home-hero{padding:0 0 10px;margin:0 0 8px;border:0;border-radius:0;background:linear-gradient(0deg,#100e09e8,#100e0900);box-shadow:none;}
+html.grim-art-home .grim-art-logo{width:100%;max-width:520px;max-height:23dvh;object-fit:contain;margin:0 auto 4px;border-radius:0;filter:none;}
+html.grim-art-home .grim-home-hero h2{font-size:clamp(20px,5vw,28px);margin:4px 8px;color:var(--accent);}
+html.grim-art-home .grim-home-hero p{font-size:14px;margin:4px 12px;color:#fff0d3;}
+html.grim-art-home .grim-home-heading{padding:3px 6px;background:#100e0bd9;border-block:1px solid #9a773d;}
+html.grim-art-home .grim-home-heading h2{font-size:19px;margin:6px 0;}
+html.grim-art-home .grim-home-cards{gap:7px;}
+html.grim-art-home .grim-home-card,html.grim-art-home .grim-home-shortcuts button{border:12px solid transparent!important;border-image:url('portal-button.webp') 37 78 37 78 stretch!important;background-clip:padding-box!important;box-shadow:none;}
+html.grim-art-home .grim-home-card{padding:2px!important;gap:3px;}
+html.grim-art-home .grim-home-portrait,html.grim-art-home .grim-home-placeholder{aspect-ratio:4/5;max-height:26dvh;}
+html.grim-art-home .grim-home-card strong{font-size:18px;padding:4px 0;color:var(--accent);}
+html.grim-art-home .grim-home-card small{font-size:12px;color:#f5e4bd;}
+html.grim-art-home .grim-salon-xp{color:#b9d8f6!important;}
+html.grim-art-home .grim-home-shortcuts button{padding:0!important;min-height:84px;gap:0;}
+html.grim-art-home .grim-home-shortcuts img{height:55px;object-fit:cover;}
+html.grim-art-home .grim-home-shortcuts button span:last-child{font-size:12px;line-height:1.15;padding:3px 0;}
+html.grim-art-home #app>h2{font-size:20px;margin:10px 0;background:#100e0bd9;padding:5px;border-block:1px solid #9a773d;}
+html.grim-art-home #nav{background:#17110c;border-top:2px solid #ad8545;}
+html.grim-art-home #nav .grim-primary button{border:2px solid #9d763d;border-radius:3px;background:linear-gradient(#34271a,#100e0b);color:#f4dfb2;font-family:Georgia,serif;font-size:10px;padding:3px 0;gap:2px;}
+html.grim-art-home #nav .grim-primary button[aria-current]{background:linear-gradient(#285331,#101b12);color:var(--accent);}
+.grim-salon-nav-icon{width:28px;height:26px;object-fit:cover;border-radius:3px;}
+html.grim-art-home #app:after{height:65px;margin-top:8px;}
