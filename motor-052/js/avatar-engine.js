@@ -112,10 +112,10 @@ function makeModel(id){
  return {floor,legs,torso,head,arm,cape};
 }
 const light=norm([-0.65,.95,1]), fill=norm([.65,.1,-.60]);
-function triangles(model,t=0,motion=true){
+function triangles(model,t=0,motion=true,pedestal=true){
  const out=[], wave=motion?Math.sin(t*2.15):0, slow=motion?Math.sin(t*1.05):0;
  function emit(list,parent){for(const p of list){const mat=combine(parent,p.local);for(const tri of p.mesh){const a=point(mat,tri[0]),b=point(mat,tri[1]),c=point(mat,tri[2]),n=norm(cross(sub(b,a),sub(c,a)));const lightness=.48+.45*Math.max(0,dot(n,light))+.20*Math.max(0,dot(n,fill));const col=p.color.map(v=>clamp(v*lightness+.025,0,1));out.push({a,b,c,col});}}}
- emit(model.floor,ID);emit(model.legs,ID);
+ if(pedestal)emit(model.floor,ID);emit(model.legs,ID);
  const body=transform(0,1.19+wave*.033,0,0,slow*.025,slow*.012);
  emit(model.torso,body);
  emit(model.cape,combine(body,transform(0,0,0,slow*.028,0,0)));
@@ -144,16 +144,16 @@ function software(canvas){
 }
 function create(canvas,options={}){
  let renderer;try{renderer=options.software?software(canvas):webgl(canvas);}catch(_){throw Error('Não foi possível iniciar o WebGL.');}if(!renderer)renderer=software(canvas);
- let model=makeModel(options.preset||'guardiao'), state={yaw:-.34,pitch:.10,distance:5.0,motion:options.motion!==false,orbit:false}, frame=0,last=0,time=0,dirty=true,disposed=false,suspended=false,geometry=null;
+ let model=makeModel(options.preset||'guardiao'), state={yaw:-.34,pitch:.10,distance:5.0,motion:options.motion!==false,orbit:false,pedestal:options.pedestal!==false}, frame=0,last=0,time=0,dirty=true,disposed=false,suspended=false,geometry=null;
  const onError=typeof options.onError==='function'?options.onError:()=>{};
  function resize(){const r=canvas.getBoundingClientRect();const ratio=Math.min(1.5,window.devicePixelRatio||1);const w=Math.max(1,Math.min(1100,Math.round(r.width*ratio))),h=Math.max(1,Math.min(1100,Math.round(r.height*ratio)));if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;dirty=true;}schedule();}
  function schedule(){if(!disposed&&!suspended&&!frame)frame=requestAnimationFrame(loop);}
- function loop(now){frame=0;if(disposed||suspended)return;if(last&&now-last<32&&(state.motion||state.orbit)){schedule();return;}try{const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(state.motion){time+=dt;geometry=null;}if(state.orbit){state.yaw=(state.yaw+dt*.32)%TAU;dirty=true;}if(dirty||!geometry){geometry=geometry||triangles(model,time,state.motion);renderer.draw(geometry,state);dirty=false;}if(state.motion||state.orbit)schedule();else last=0;}catch(e){suspended=true;onError(e);}}
+ function loop(now){frame=0;if(disposed||suspended)return;if(last&&now-last<32&&(state.motion||state.orbit)){schedule();return;}try{const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(state.motion){time+=dt;geometry=null;}if(state.orbit){state.yaw=(state.yaw+dt*.32)%TAU;dirty=true;}if(dirty||!geometry){geometry=geometry||triangles(model,time,state.motion,state.pedestal);renderer.draw(geometry,state);dirty=false;}if(state.motion||state.orbit)schedule();else last=0;}catch(e){suspended=true;onError(e);}}
  let observer=null;if(typeof ResizeObserver==='function'){observer=new ResizeObserver(resize);observer.observe(canvas);}else window.addEventListener('resize',resize);
  function visibility(){suspended=document.hidden;if(suspended){if(frame)cancelAnimationFrame(frame);frame=0;last=0;}else{dirty=true;resize();}}
  function lost(e){e.preventDefault();suspended=true;if(frame)cancelAnimationFrame(frame);frame=0;onError(Error('O motor gráfico foi interrompido. Fecha e reabre o visualizador.'));}
  document.addEventListener('visibilitychange',visibility);canvas.addEventListener('webglcontextlost',lost);resize();
- const api={kind:renderer.kind,setPreset(id){if(!palette[id])return;model=makeModel(id);geometry=null;dirty=true;schedule();},rotate(dx,dy=0){state.yaw=(state.yaw+dx)%TAU;state.pitch=clamp(state.pitch+dy,-.42,.65);dirty=true;schedule();},zoom(f){state.distance=clamp(state.distance*f,3.8,7.5);dirty=true;schedule();},reset(){state.yaw=-.34;state.pitch=.10;state.distance=5;dirty=true;schedule();},setMotion(v){state.motion=!!v;if(!v)time=0;geometry=null;dirty=true;schedule();},setOrbit(v){state.orbit=!!v;dirty=true;schedule();},dispose(){if(disposed)return;disposed=true;if(frame)cancelAnimationFrame(frame);observer?.disconnect();if(!observer)window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('webglcontextlost',lost);renderer.dispose();geometry=null;},getState(){return {...state};}};
+ const api={kind:renderer.kind,setPreset(id){if(!palette[id])return;model=makeModel(id);geometry=null;dirty=true;schedule();},rotate(dx,dy=0){state.yaw=(state.yaw+dx)%TAU;state.pitch=clamp(state.pitch+dy,-.42,.65);dirty=true;schedule();},zoom(f){state.distance=clamp(state.distance*f,3.8,7.5);dirty=true;schedule();},reset(){state.yaw=-.34;state.pitch=.10;state.distance=5;dirty=true;schedule();},setMotion(v){state.motion=!!v;if(!v)time=0;geometry=null;dirty=true;schedule();},setOrbit(v){state.orbit=!!v;dirty=true;schedule();},setPedestal(v){state.pedestal=!!v;geometry=null;dirty=true;schedule();},dispose(){if(disposed)return;disposed=true;if(frame)cancelAnimationFrame(frame);observer?.disconnect();if(!observer)window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('webglcontextlost',lost);renderer.dispose();geometry=null;},getState(){return {...state};}};
  return api;
 }
 window.GrimorioAvatarEngine=Object.freeze({presets,create,makeModel,triangles,project});

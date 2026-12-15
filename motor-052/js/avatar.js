@@ -1,70 +1,64 @@
-/* Avatares Vivos I — optional per-character presentation, preserves all 2D assets. */
+/* Avatares Vivos II — isolated presentation preferences, never changes original portraits/equipment. */
 (()=>{
 'use strict';
-const engine=window.GrimorioAvatarEngine;
+const engine=window.GrimorioAvatarEngine, glb=window.GrimorioGLB, scenes=window.GrimorioAvatarScenes;
 const el=(tag,cls='',text='')=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
 const btn=(text,action,cls='av-button')=>{const b=el('button',cls,text);b.type='button';b.onclick=action;return b;};
+const opt=(s,value,text)=>{const o=el('option','',text);o.value=String(value);s.append(o);};
+const label=(s,text)=>{const l=el('label','av-label',text);l.append(s);return l;};
+const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const imageOK=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
 let active=null;
-const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function preference(c){
- const v=c.avatar3d||{}, anim=c.visualAnimations||db.visualAnimations||{};
- return {preset:engine.presets.some(p=>p.id===v.preset)?v.preset:'guardiao',motion:typeof v.motion==='boolean'?v.motion:anim.mode!=='economic'&&!(anim.mode==='custom'&&anim.motion===false)};
+ const v=c.avatar3d||{}, anim=c.visualAnimations||db.visualAnimations||{},imported=v.glb&&typeof v.glb.data==='string'&&v.glb.data.length<=Math.ceil(glb.LIMIT*4/3)+100?{name:String(v.glb.name||'Modelo GLB').slice(0,120),data:v.glb.data}:null;
+ return {preset:v.preset==='importado'&&imported?'importado':engine.presets.some(p=>p.id===v.preset)?v.preset:'guardiao',motion:typeof v.motion==='boolean'?v.motion:anim.mode!=='economic'&&!(anim.mode==='custom'&&anim.motion===false),pedestal:v.pedestal===true,sceneMode:['race','class','manual'].includes(v.sceneMode)?v.sceneMode:'race',scene:typeof v.scene==='string'?v.scene:'elfica',background:scenes.imageOK(v.background)?v.background:'',glb:imported,clip:Number.isInteger(v.clip)?Math.max(0,v.clip):0,anchors:Object.fromEntries(['right','left','head','back'].map(k=>[k,Number.isInteger(v.anchors?.[k])?v.anchors[k]:-1]))};
+}
+async function backgroundFile(file){
+ if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>12*1024*1024)throw Error('Escolhe uma imagem PNG, JPG ou WebP até 12 MB.');
+ const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const scale=Math.min(1,1000/Math.max(im.width,im.height)),c=el('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='#18221a';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.84);}finally{URL.revokeObjectURL(url);}
 }
 function open(c){
- if(!engine||!c||active)return;
- const stored=preference(c);let preset=stored.preset,motion=stored.motion&&!reduced(),orbit=false,saving=false,viewer=null,cleaned=false;
- const focus=document.activeElement, dialog=el('dialog','grim-avatar-dialog');active=dialog;
- dialog.setAttribute('aria-labelledby','avatar-title');
- const top=el('div','av-top'),title=el('div','av-heading'),h=el('h2','',c.name||'Personagem');h.id='avatar-title';
- title.append(el('small','','AVATARES VIVOS'),h);
- const close=btn('Fechar ×',()=>dialog.close(),'av-button av-close');top.append(title,close);
- const stage=el('div','av-stage'),canvas=el('canvas','av-canvas');canvas.tabIndex=0;canvas.setAttribute('aria-label','Modelo 3D. Arrasta ou utiliza as setas para rodar. Usa mais e menos para aproximar e afastar.');
- canvas.setAttribute('role','img');stage.append(canvas);
- const hint=el('div','av-stage-hint','Arrasta para rodar · junta ou afasta dois dedos para ajustar a distância');
- stage.append(hint);
- const controls=el('div','av-controls'), desc=el('p','av-notice','Modelo de teste — não representa ainda o equipamento nem a aparência real da ficha. O retrato original permanece guardado.');
- const label=el('label','av-label','Modelo base');const select=el('select','av-select');select.setAttribute('aria-label','Modelo base');
- for(const p of engine.presets){const o=el('option','',p.name);o.value=p.id;select.append(o);}select.value=preset;label.append(select);
+ if(!engine||!glb||!scenes||!c||active)return;const saved=preference(c),draft={...saved,anchors:{...saved.anchors}},focus=document.activeElement,dialog=el('dialog','grim-avatar-dialog');active=dialog;
+ let viewer=null,canvas=null,parsed=null,busy=false,saving=false,closed=false,seq=0,orbit=false;
+ dialog.setAttribute('aria-labelledby','avatar-title');const header=el('div','av-top'),heading=el('div','av-heading'),title=el('h2','',c.name||'Personagem');title.id='avatar-title';heading.append(el('small','','AVATARES VIVOS II'),title);const close=btn('Fechar ×',()=>dialog.close(),'av-button av-close');header.append(heading,close);
+ const stage=el('div','av-stage'),hint=el('div','av-stage-hint','Arrasta para rodar · junta ou afasta dois dedos para ajustar a distância');stage.append(hint);
+ const controls=el('div','av-controls'),desc=el('p','av-notice'),modelSelect=el('select','av-select'),file=el('input','av-file'),importInfo=el('small','av-file-info'),remove=btn('Remover GLB',async()=>{if(busy||saving)return;if(!confirm('Remover o modelo importado desta personagem? Só é definitivo depois de guardar.'))return;draft.glb=null;draft.anchors={right:-1,left:-1,head:-1,back:-1};draft.preset='guardiao';parsed=null;await start();message.textContent='Pré-visualização: modelo importado removido.';});
+ file.type='file';file.accept='.glb,model/gltf-binary,application/octet-stream';file.setAttribute('aria-label','Importar modelo GLB');
+ const modelBlock=el('div','av-config-block');modelBlock.append(el('h3','','Modelo 3D'),label(modelSelect,'Modelo'),label(file,'Importar GLB (até 12 MB)'),importInfo,remove);
+ modelSelect.setAttribute('aria-label','Modelo base');
+ const clip=el('select','av-select'),clipLabel=label(clip,'Animação do modelo');clip.setAttribute('aria-label','Animação do modelo');modelBlock.append(clipLabel);
+ const anchors=el('details','av-anchors');anchors.append(el('summary','','Pontos de ligação para equipamento'),el('p','av-notice','Preparação: associa os nós do modelo. As armas, escudos e acessórios serão ligados numa atualização posterior.'));const anchorFields=el('div','av-anchor-fields');anchors.append(anchorFields);modelBlock.append(anchors);
+ const sceneBlock=el('div','av-config-block'),mode=el('select','av-select'),scene=el('select','av-select'),bg=el('input','av-file'),sceneName=el('small','av-file-info');
+ opt(mode,'race','Automático pela raça');opt(mode,'class','Automático pela classe');opt(mode,'manual','Escolha livre');mode.value=draft.sceneMode;mode.setAttribute('aria-label','Seleção do cenário');
+ for(const e of scenes.entries)opt(scene,e.id,e.name);opt(scene,'none','Sem cenário');opt(scene,'custom','Fundo personalizado');scene.value=draft.scene;scene.setAttribute('aria-label','Cenário');
+ bg.type='file';bg.accept='image/png,image/jpeg,image/webp';bg.setAttribute('aria-label','Importar fundo personalizado');
+ const removeBg=btn('Remover fundo personalizado',()=>{draft.background='';if(draft.scene==='custom')draft.scene='elfica';paintScene();paint();message.textContent='Fundo personalizado removido da pré-visualização.';});
+ sceneBlock.append(el('h3','','Cenário'),label(mode,'Seleção'),label(scene,'Ambiente'),sceneName,label(bg,'Importar fundo (opcional)'),removeBg);
  const tools=el('div','av-tools');tools.setAttribute('role','group');tools.setAttribute('aria-label','Controlos da câmara');
- const rotateLeft=btn('↶ Rodar',()=>viewer?.rotate(-Math.PI/6)),rotateRight=btn('Rodar ↷',()=>viewer?.rotate(Math.PI/6)),zoomOut=btn('−',()=>viewer?.zoom(1.17)),zoomIn=btn('+',()=>viewer?.zoom(.855)),reset=btn('Repor vista',()=>viewer?.reset());
- rotateLeft.setAttribute('aria-label','Rodar para a esquerda');rotateRight.setAttribute('aria-label','Rodar para a direita');zoomOut.setAttribute('aria-label','Afastar');zoomIn.setAttribute('aria-label','Aproximar');
- tools.append(rotateLeft,rotateRight,zoomOut,zoomIn,reset);
- const switches=el('div','av-switches'),idle=btn('',()=>{motion=!motion;viewer?.setMotion(motion);paint();}),auto=btn('',()=>{orbit=!orbit;viewer?.setOrbit(orbit);paint();});
+ const left=btn('↶ Rodar',()=>viewer?.rotate(-Math.PI/6)),right=btn('Rodar ↷',()=>viewer?.rotate(Math.PI/6)),minus=btn('−',()=>viewer?.zoom(1.17)),plus=btn('+',()=>viewer?.zoom(.855)),reset=btn('Repor vista',()=>viewer?.reset());
+ left.setAttribute('aria-label','Rodar para a esquerda');right.setAttribute('aria-label','Rodar para a direita');minus.setAttribute('aria-label','Afastar');plus.setAttribute('aria-label','Aproximar');tools.append(left,right,minus,plus,reset);
+ const switches=el('div','av-switches av-switches-three'),idle=btn('',()=>{draft.motion=!draft.motion;viewer?.setMotion(draft.motion&&!reduced());paint();}),auto=btn('',()=>{orbit=!orbit;viewer?.setOrbit(orbit);paint();}),pedestal=btn('',()=>{draft.pedestal=!draft.pedestal;viewer?.setPedestal(draft.pedestal);paint();});switches.append(idle,auto,pedestal);
  const message=el('p','av-message');message.setAttribute('role','status');
- const persist=btn('Guardar modelo',async()=>{
-  if(saving||!viewer)return;saving=true;persist.disabled=true;close.disabled=true;select.disabled=true;idle.disabled=true;
-  const before=c.avatar3d;const wanted={preset,motion:reduced()?stored.motion:motion};
-  c.avatar3d=wanted;
-  try{if(!await save())throw Error('Não foi possível guardar o modelo.');stored.preset=wanted.preset;stored.motion=wanted.motion;message.textContent='✓ Modelo guardado para '+(c.name||'esta personagem')+'.';}
-  catch(e){if(before===undefined)delete c.avatar3d;else c.avatar3d=before;message.textContent=e.message||'Não foi possível guardar.';}
-  finally{saving=false;persist.disabled=!viewer;close.disabled=false;select.disabled=!viewer;paint();}
- },'av-button av-save');
- function paint(){const reduce=reduced();idle.textContent=motion?'Repouso: ligado':'Repouso: desligado';auto.textContent=orbit?'Rotação: ligada':'Rotação: desligada';idle.setAttribute('aria-pressed',String(motion));auto.setAttribute('aria-pressed',String(orbit));idle.disabled=saving||reduce||!viewer;auto.disabled=reduce||!viewer;}
- switches.append(idle,auto);
- controls.append(desc,label,tools,switches,persist,message);dialog.append(top,stage,controls);
- function issue(e){if(cleaned)return;viewer?.dispose();viewer=null;for(const b of [select,rotateLeft,rotateRight,zoomOut,zoomIn,reset,persist])b.disabled=true;paint();hint.textContent='Visualizador indisponível neste dispositivo.';message.textContent='Não foi possível mostrar o modelo. Fecha para voltar à imagem original.';canvas.hidden=true;const source=imageOK(c.visualPortrait?.body)?c.visualPortrait.body:imageOK(c.portrait)?c.portrait:'';if(source&&!stage.querySelector('.av-fallback')){const im=el('img','av-fallback');im.src=source;im.alt='Imagem original de '+(c.name||'personagem');stage.prepend(im);}}
- const pointers=new Map();
- function distance(){const a=[...pointers.values()];return a.length===2?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;}
- canvas.addEventListener('pointerdown',e=>{if(!viewer||pointers.size>=2)return;if(e.pointerType==='mouse'&&e.button!==0)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{canvas.setPointerCapture(e.pointerId);}catch(_){};});
- canvas.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p||!viewer)return;const d=distance();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const next=distance();if(d>4&&next>4)viewer.zoom(d/next);}else{viewer.rotate((e.clientX-p.x)*.012,(e.clientY-p.y)*.008);}});
- function release(e){pointers.delete(e.pointerId);}
- canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
- canvas.addEventListener('wheel',e=>{if(!viewer)return;e.preventDefault();viewer.zoom(Math.exp(Math.max(-100,Math.min(100,e.deltaY))*.003));},{passive:false});
- canvas.addEventListener('keydown',e=>{const actions={ArrowLeft:()=>viewer?.rotate(-.23),ArrowRight:()=>viewer?.rotate(.23),ArrowUp:()=>viewer?.rotate(0,.15),ArrowDown:()=>viewer?.rotate(0,-.15),'+':()=>viewer?.zoom(.855),'=':()=>viewer?.zoom(.855),'-':()=>viewer?.zoom(1.17),Home:()=>viewer?.reset()};if(actions[e.key]){e.preventDefault();actions[e.key]();}});
- select.onchange=()=>{preset=select.value;viewer?.setPreset(preset);message.textContent='Pré-visualização. Guarda para manter esta escolha.';};
- const mq=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
- const motionChanged=()=>{if(reduced()){motion=false;orbit=false;viewer?.setMotion(false);viewer?.setOrbit(false);paint();}};
- mq?.addEventListener?.('change',motionChanged);
- dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
- dialog.addEventListener('close',()=>{cleaned=true;viewer?.dispose();viewer=null;mq?.removeEventListener?.('change',motionChanged);pointers.clear();dialog.remove();active=null;focus?.focus?.({preventScroll:true});},{once:true});
- document.body.append(dialog);dialog.showModal();
- try{viewer=engine.create(canvas,{preset,motion,onError:issue});}
- catch(e){issue(e);}
- paint();
+ const persist=btn('Guardar alterações',async()=>{if(busy||saving||!viewer)return;saving=true;paint();const before=c.avatar3d;const wanted={...draft,anchors:{...draft.anchors}};c.avatar3d=wanted;
+ try{if(!await save())throw Error('Não foi possível guardar. O avatar anterior foi preservado.');Object.assign(saved,wanted);message.textContent='✓ Avatar e cenário guardados para '+(c.name||'esta personagem')+'.';}
+ catch(e){if(before===undefined)delete c.avatar3d;else c.avatar3d=before;message.textContent=e.message;}finally{saving=false;paint();}},'av-button av-save');
+ controls.append(desc,tools,switches,sceneBlock,modelBlock,persist,message);dialog.append(header,stage,controls);
+ function paintScene(){const selected=scenes.resolve(c,draft);stage.style.backgroundImage=selected.url?'linear-gradient(0deg,#07130b30,transparent 55%,#090f1a19),url("'+selected.url+'")':'radial-gradient(ellipse at center,#47604b,#101914 75%)';scene.value=draft.scene;mode.value=draft.sceneMode;sceneName.textContent='Cenário ativo: '+selected.name;}
+ function models(){modelSelect.replaceChildren();for(const p of engine.presets)opt(modelSelect,p.id,p.name);if(draft.glb)opt(modelSelect,'importado',draft.glb.name);modelSelect.value=draft.preset;importInfo.textContent=draft.glb?'Importado: '+draft.glb.name:'GLB 2.0 com texturas incorporadas. Modelos otimizados para telemóvel.';desc.textContent=draft.preset==='importado'?'Modelo personalizado. As animações disponíveis pertencem ao GLB. Os equipamentos da ficha ainda não são aplicados ao modelo.':'Modelo de teste — não representa ainda o equipamento nem a aparência real da ficha.';}
+ function anchorUI(){anchorFields.replaceChildren();if(draft.preset!=='importado'||!parsed){anchors.hidden=true;return;}anchors.hidden=false;const fields=[['right','Mão direita'],['left','Mão esquerda'],['head','Cabeça'],['back','Costas']];for(const [key,name] of fields){const s=el('select','av-select');opt(s,-1,'Não definido');parsed.nodes.forEach((n,i)=>opt(s,i,(n.name||'Nó')+' · '+i));s.value=String(parsed.nodes[draft.anchors[key]]?draft.anchors[key]:-1);s.onchange=()=>draft.anchors[key]=Number(s.value);anchorFields.append(label(s,name));}}
+ function paint(){const locked=busy||saving,reduce=reduced(),has=!!viewer,animated=has&&(draft.preset!=='importado'||viewer.clips?.length);idle.textContent='Movimento: '+(draft.motion&&!reduce?'ligado':'desligado');auto.textContent='Rotação: '+(orbit?'ligada':'desligada');pedestal.textContent='Pedestal: '+(draft.pedestal?'sim':'não');for(const [b,on] of [[idle,draft.motion&&!reduce],[auto,orbit],[pedestal,draft.pedestal]])b.setAttribute('aria-pressed',String(on));idle.disabled=locked||reduce||!animated;auto.disabled=locked||reduce||!has;pedestal.disabled=locked||!has;for(const b of [left,right,minus,plus,reset])b.disabled=locked||!has;persist.disabled=locked||!has;close.disabled=saving;for(const b of [modelSelect,file,mode,bg])b.disabled=locked;scene.disabled=locked||draft.sceneMode!=='manual';remove.disabled=locked||!draft.glb;removeBg.disabled=locked||!draft.background;clip.disabled=locked||!viewer?.clips?.length;for(const s of anchorFields.querySelectorAll('select'))s.disabled=locked;}
+ function clipUI(){clip.replaceChildren();const names=viewer?.clips||[];clipLabel.hidden=draft.preset!=='importado';if(!names.length)opt(clip,0,'Sem animações incluídas');else names.forEach((n,i)=>opt(clip,i,n));if(draft.preset==='importado')draft.clip=Math.min(draft.clip,Math.max(0,names.length-1));clip.value=String(draft.clip);anchorUI();}
+ function bindCanvas(n){const points=new Map(),d=()=>{const a=[...points.values()];return a.length===2?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;};n.addEventListener('pointerdown',e=>{if(!viewer||points.size>=2||e.pointerType==='mouse'&&e.button!==0)return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});try{n.setPointerCapture(e.pointerId);}catch(_){}});n.addEventListener('pointermove',e=>{const p=points.get(e.pointerId);if(!p||!viewer)return;const before=d();points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.size===2){const next=d();if(before>4&&next>4)viewer.zoom(before/next);}else viewer.rotate((e.clientX-p.x)*.012,(e.clientY-p.y)*.008);});for(const ev of ['pointerup','pointercancel','lostpointercapture'])n.addEventListener(ev,e=>points.delete(e.pointerId));n.addEventListener('wheel',e=>{if(viewer){e.preventDefault();viewer.zoom(Math.exp(clampDelta(e.deltaY)*.003));}},{passive:false});n.addEventListener('keydown',e=>{const f={ArrowLeft:()=>viewer?.rotate(-.23),ArrowRight:()=>viewer?.rotate(.23),ArrowUp:()=>viewer?.rotate(0,.15),ArrowDown:()=>viewer?.rotate(0,-.15),'+':()=>viewer?.zoom(.855),'=':()=>viewer?.zoom(.855),'-':()=>viewer?.zoom(1.17),Home:()=>viewer?.reset()}[e.key];if(f){e.preventDefault();f();}});}
+ const clampDelta=x=>Math.max(-100,Math.min(100,x));
+ function issue(e){if(closed)return;viewer?.dispose();viewer=null;hint.textContent='Visualizador indisponível. Escolhe outro modelo ou fecha.';message.textContent=e.message||'Não foi possível mostrar este modelo.';canvas.hidden=true;const source=imageOK(c.visualPortrait?.body)?c.visualPortrait.body:imageOK(c.portrait)?c.portrait:'';if(source&&!stage.querySelector('.av-fallback')){const im=el('img','av-fallback');im.src=source;im.alt='Imagem original de '+(c.name||'personagem');stage.prepend(im);}paint();}
+ async function start(){if(closed)return false;const token=++seq;busy=true;viewer?.dispose();viewer=null;canvas?.remove();stage.querySelector('.av-fallback')?.remove();canvas=el('canvas','av-canvas');canvas.tabIndex=0;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Modelo 3D. Arrasta ou utiliza as setas para rodar. Usa mais e menos para aproximar e afastar.');stage.prepend(canvas);bindCanvas(canvas);hint.textContent='Arrasta para rodar · junta ou afasta dois dedos para ajustar a distância';models();paint();try{const opts={preset:draft.preset,motion:draft.motion&&!reduced(),pedestal:draft.pedestal,clip:draft.clip,onError:issue};let next;if(draft.preset==='importado'){if(!draft.glb)throw Error('Importa primeiro um modelo GLB.');if(!parsed)parsed=glb.parse(glb.decode(draft.glb.data));next=await glb.create(canvas,parsed,opts);}else next=engine.create(canvas,opts);if(closed||seq!==token){next.dispose();return false;}viewer=next;viewer.setOrbit(orbit&&!reduced());clipUI();return true;}catch(e){if(!closed&&seq===token)issue(e);return false;}finally{if(!closed&&seq===token){busy=false;paint();}}}
+ modelSelect.onchange=async()=>{const old=draft.preset;draft.preset=modelSelect.value;if(!await start()&&!closed&&old!==draft.preset){const error=message.textContent;draft.preset=old;await start();message.textContent=error+' Modelo anterior mantido.';}else if(!closed)message.textContent='Pré-visualização. Guarda para aplicar a escolha.';};
+ file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!f||busy||saving)return;if(!/\.glb$/i.test(f.name)||f.size>glb.LIMIT){message.textContent='Escolhe um GLB 2.0 até 12 MB.';return;}const before={glb:draft.glb,preset:draft.preset,clip:draft.clip,anchors:draft.anchors,parsed};busy=true;paint();try{const b=await f.arrayBuffer(),m=glb.parse(b);if(closed)return;parsed=m;draft.glb={name:f.name.slice(0,120),data:glb.encode(b)};draft.preset='importado';draft.clip=0;draft.anchors={right:-1,left:-1,head:-1,back:-1};const patterns={right:/right.?hand|hand.?r\b|r.?hand/i,left:/left.?hand|hand.?l\b|l.?hand/i,head:/head|cabeca|cabeça/i,back:/spine|chest|costas/i};for(const [key,re] of Object.entries(patterns))draft.anchors[key]=m.nodes.findIndex(n=>re.test(n.name));if(!await start()){if(closed)return;const error=message.textContent;Object.assign(draft,{glb:before.glb,preset:before.preset,clip:before.clip,anchors:before.anchors});parsed=before.parsed;await start();message.textContent=error+' Modelo anterior preservado.';}else message.textContent='✓ GLB carregado: '+m.animations.length+' animação(ões). Guarda para o manter.';}catch(e){if(!closed)message.textContent=e.message;}finally{if(!closed){busy=false;models();paint();}}};
+ mode.onchange=()=>{draft.sceneMode=mode.value;if(draft.scene==='custom'&&!draft.background)draft.scene='elfica';paintScene();paint();};scene.onchange=()=>{if(scene.value==='custom'&&!draft.background){message.textContent='Importa primeiro uma imagem personalizada.';scene.value=draft.scene;return;}draft.scene=scene.value;paintScene();};bg.onchange=async()=>{const f=bg.files?.[0];bg.value='';if(!f||busy||saving)return;busy=true;paint();try{const data=await backgroundFile(f);if(closed)return;draft.background=data;draft.sceneMode='manual';draft.scene='custom';paintScene();message.textContent='Fundo importado. Guarda para manter.';}catch(e){message.textContent=e.message;}finally{if(!closed){busy=false;paint();}}};clip.onchange=()=>{draft.clip=Number(clip.value);viewer?.setClip(draft.clip);};
+ const mq=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;const change=()=>{if(reduced()){orbit=false;viewer?.setOrbit(false);}viewer?.setMotion(draft.motion&&!reduced());paint();};mq?.addEventListener?.('change',change);
+ dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();});dialog.addEventListener('close',()=>{closed=true;seq++;viewer?.dispose();viewer=null;mq?.removeEventListener?.('change',change);dialog.remove();active=null;focus?.focus?.({preventScroll:true});},{once:true});
+ document.body.append(dialog);dialog.showModal();paintScene();start();
 }
-window.GrimorioAvatar=Object.freeze({open});
-const previous=render;
-render=function(){previous();if(page==='Ficha'){const c=character();if(c){const b=btn('Avatar 3D',()=>open(c),'secondary grim-avatar-entry');const back=app.querySelector('.salon-back');if(back)back.after(b);else app.prepend(b);}}};
-render();
+window.GrimorioAvatar=Object.freeze({open,preference});
+const previous=render;render=function(){previous();if(page==='Ficha'){const c=character();if(c){const b=btn('Avatar 3D',()=>open(c),'secondary grim-avatar-entry');const back=app.querySelector('.salon-back');if(back)back.after(b);else app.prepend(b);}}};render();
 })();
