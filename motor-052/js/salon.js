@@ -79,7 +79,7 @@ function hall(){
   const pager=el('div','salon-pager');
   function shift(step){featured=list[(index+step+list.length)%list.length].id;display(step);}
   const prev=button('‹',()=>shift(-1)), next=button('›',()=>shift(1));prev.setAttribute('aria-label','Personagem anterior');next.setAttribute('aria-label','Personagem seguinte');prev.disabled=next.disabled=list.length<2;
-  pager.append(prev,el('span','',(index+1)+' / '+list.length),next);const details=el('div','salon-stage-info');details.append(identity(c),stats(c),openButton(c));stage.append(visual,pager,details);content.append(stage);
+  pager.append(prev,el('span','',(index+1)+' / '+list.length),next);const details=el('div','salon-stage-info');details.append(identity(c),stats(c));if(window.GrimorioAvatar)details.append(button('Explorar avatar 3D',()=>window.GrimorioAvatar.open(c),'salon-btn salon-avatar-open'));details.append(openButton(c));stage.append(visual,pager,details);content.append(stage);
   if(focusArrow)(focusArrow<0?prev:next).focus({preventScroll:true});
  }
  for(const m of modes){const b=button(m,()=>{mode=m;try{localStorage.setItem('grimorio.salon.mode',m);}catch(_){}display();},'salon-btn salon-tab');b.dataset.mode=m;tabs.append(b);}
