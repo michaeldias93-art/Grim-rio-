@@ -1323,7 +1323,7 @@ render=function(){
   if(page==="Atlas" || page==="Áudio"){
     el("nav").innerHTML=[
       "Salão","Ficha","Inventário","Carteira",
-      "Guilda","Homebrew","Atlas","Áudio","Mais"
+      "Guilda","Homebrew","Equipamentos","Atlas","Áudio","Mais"
     ].map(p=>`
       <button data-page="${p}"
         class="${p===page?"":"secondary"}">
