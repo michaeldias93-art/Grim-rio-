@@ -371,3 +371,37 @@ html body dialog.grim-gear-dialog{position:fixed;inset:0;margin:auto;padding:0;w
 .grim-gear-dialog [hidden]{display:none!important}
 @media(min-width:520px){.grim-gear-dialog .gear-board{grid-template-columns:104px minmax(0,1fr) 104px;gap:12px;padding:14px}.grim-gear-dialog .gear-slot{min-height:72px}.grim-gear-dialog .gear-side{gap:7px}}
 @media(max-width:350px){.grim-gear-dialog .gear-board{grid-template-columns:64px minmax(0,1fr) 64px;gap:3px;padding:6px 3px}.grim-gear-dialog .gear-slot-label{font-size:9px}.grim-gear-dialog .gear-icon{width:34px}}
+
+/* Grimório 0.6.7.4 — capacity */
+.carry-card{margin:12px 0;padding:14px;border:1px solid color-mix(in srgb,var(--accent,#d5b36c) 55%,transparent);border-radius:11px;background:color-mix(in srgb,#111a15 92%,var(--accent,#d5b36c));color:#eee4cd;display:grid;gap:7px;min-width:0}
+.carry-card .carry-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.carry-card h3{margin:0;color:#e8cf99;font:700 19px Georgia,serif}
+.carry-mode{padding:3px 8px;border:1px solid #a68a52;border-radius:20px;color:#e9cf92;font-size:12px}
+.carry-line{display:flex;align-items:baseline;justify-content:space-between;gap:7px;font-size:13px;flex-wrap:wrap}
+.carry-line strong{font-variant-numeric:tabular-nums;text-align:right}
+.carry-track{height:7px;overflow:hidden;border-radius:7px;background:#090e0b;border:1px solid #504d39}
+.carry-fill{border-radius:7px;height:100%;background:#a4bf82}
+.carry-near .carry-fill{background:#d7ac62}
+.carry-over .carry-fill{background:#d36765}
+.carry-card p,.carry-note{margin:0;font-size:12px;line-height:1.45;color:#c9c4af;overflow-wrap:anywhere}
+.carry-card .carry-warning{color:#ffd2a1;border-left:3px solid #d88a56;padding-left:7px}
+.carry-card button{margin:3px 0 0;min-height:44px}
+.carry-compact{margin:0;padding:9px;gap:5px}
+.carry-compact .carry-line{font-size:12px}
+.carry-fields{margin:12px 0;padding:12px;border:1px solid #8a7952;border-radius:8px;min-width:0}
+.carry-fields legend{font-weight:700;color:var(--accent,#d5b36c);padding:0 6px}
+.carry-fields small{display:block;color:inherit;opacity:.85}
+.carry-fields [hidden],.carry-dialog [hidden]{display:none!important}
+.carry-item-weight{display:block;color:var(--accent,#d5b36c)}
+.carry-dialog{width:min(94vw,480px);max-height:90dvh;overflow:auto;box-sizing:border-box;background:#17231b;color:#efe5cb;border:1px solid #ba9d67;border-radius:12px;padding:15px}
+.carry-dialog::backdrop{background:#060a07c9}
+.carry-dialog-head{position:static;background:transparent;padding:0;border:0;text-align:left}
+.carry-dialog h2{color:#e8cf99;margin:0 0 10px;font:700 23px Georgia,serif}
+.carry-dialog .carry-form{display:grid;gap:9px}
+.carry-form p{margin:0;font-size:13px;line-height:1.4}
+.carry-form input,.carry-form select{min-width:0;width:100%;box-sizing:border-box;margin:3px 0 6px}
+.carry-form .carry-check{display:flex;gap:9px;align-items:flex-start;line-height:1.45;font-size:13px}
+.carry-check input[type=checkbox]{width:19px;height:19px;flex:none;margin:0;accent-color:#c8ab6b}
+.carry-input-grid,.carry-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.carry-form button{min-height:44px}
+.carry-form #carry-message{color:#ffcd9b}
