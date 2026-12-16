@@ -348,7 +348,7 @@ btn("newCoin",async()=>{const k=prompt("Nome da moeda");if(k&&!(k in c.coins)){c
 }
 function guild(){
 app.innerHTML=`<section><h2>Guilda</h2><label>Nome</label><input id="gname" value="${esc(db.guild.name)}"><label>Ouro coletivo</label><input id="ggold" type="number" value="${db.guild.gold}"><label>Missões e notas</label><textarea id="gnotes">${esc(db.guild.notes)}</textarea><button id="gsave">Guardar guilda</button></section><h2>Membros locais</h2>${db.characters.map(c=>`<section><h3>${esc(c.name)}</h3><p>${esc(c.type)} · Nível ${c.level}</p></section>`).join("")}`;
-btn("gsave",async()=>{db.guild={name:val("gname"),gold:Math.max(0,n("ggold")),notes:val("gnotes")};await save()});
+btn("gsave",async()=>{db.guild={...db.guild,name:val("gname"),gold:Math.max(0,n("ggold")),notes:val("gnotes")};await save()});
 }
 function originFields(d,optional=false){
  return [['size','Tamanho'],['darkvision','Visão no escuro (m)'],['fly','Voo (m)'],['swim','Natação (m)'],['climb','Escalada (m)'],['languages','Idiomas'],['proficiencies','Proficiências'],['resistances','Resistências'],['immunities','Imunidades'],['vulnerabilities','Vulnerabilidades'],['traits','Capacidades e requisitos por nível']].map(([k,label])=>`<label>${label}</label><input id="od_${k}" ${['darkvision','fly','swim','climb'].includes(k)?'type="number" min="0" step="0.5"':''} value="${esc(d[k]??'')}" placeholder="${optional?'Herdar da origem':'Não definido'}">`).join('');
