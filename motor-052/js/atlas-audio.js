@@ -257,6 +257,7 @@ function playEffect(type,scope=profileKey(),preview=false){
  const old=audio.enabled;try{if(preview)audio.enabled=true;originalSound(fallback[type]||type,v);}finally{audio.enabled=old;}
 }
 function sound(type){playEffect(type);}
+window.GrimorioEquipmentAudio=type=>sound(type);
 function effectsPanel(){
  const section=document.createElement('section'),scope=fxScope==='general'||!profileKey()?'general':'char:'+profileKey(),c=fxConfig(scope,fxType)||{mode:scope==='general'?'original':'inherit',volume:100};
  section.innerHTML=`<h3>🔊 Ecos dos Aventureiros</h3><label>Perfil</label><select id="fxScope"><option value="character">Personagem selecionada</option><option value="general">Campanha geral</option></select><label>Ação</label><select id="fxType">${Object.entries(effectLabels).map(([k,t])=>`<option value="${k}">${safe(t)}</option>`).join('')}</select><label>Fonte</label><select id="fxMode">${scope==='general'?'':'<option value="inherit">Herdar campanha</option>'}<option value="original">Original</option><option value="custom">Personalizado</option><option value="silent">Sem som</option></select><label>Volume individual (%)</label><input id="fxVolume" type="number" min="0" max="100" value="${Number(c.volume??100)}"><p>${safe(c.name||'Nenhum ficheiro próprio')}</p><label>Importar som (até 5 MB)</label><input id="fxFile" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac"><button id="fxSave">Guardar efeito</button><button id="fxPreview">Experimentar efeito guardado</button><button id="fxReset" class="secondary">Repor efeito</button><p class="atlas-muted">As ações futuras já podem ser configuradas e experimentadas. O volume geral multiplica o individual.</p>`;
@@ -599,6 +600,7 @@ document.addEventListener("click",event=>{
   }
 
   if(b.hasAttribute("data-equip")){
+    if(window.GrimorioEquipment)return;
     const c=character();
     const item=c?.items[Number(b.dataset.equip)];
 
@@ -1422,9 +1424,9 @@ load("maps").then(data=>{
 });
 
 document.querySelector("header small").textContent=
-  "Crónicas dos Aventureiros · 0.5.2";
+  "Crónicas dos Aventureiros";
 
-document.title="Grimório 0.5.2";
+// Preserve the release title defined by index.html.
 
 render();
 
