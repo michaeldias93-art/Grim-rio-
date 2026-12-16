@@ -139,6 +139,6 @@ function open(c){
 }
 window.GrimorioCapacity=Object.freeze({LB,config,measure,checkAddition,weight,bagInfo,format,fields,bindFields,readFields,card,open});
 const previous=render;
-render=function(){previous();const c=character();if(c&&page==='Inventário'){const title=app.querySelector('h2');const panel=card(c);if(title)title.after(panel);else app.prepend(panel);}};
+render=function(){previous();const c=character();if(c&&page==='Inventário'&&!app.querySelector('.grim-inventory-v2')){const title=app.querySelector('h2');const panel=card(c);if(title)title.after(panel);else app.prepend(panel);}};
 render();
 })();

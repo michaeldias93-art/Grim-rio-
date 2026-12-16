@@ -1294,57 +1294,25 @@ function renderEntries(){
 
 /* UTILIZAR POÇÕES */
 
-function addPotionButtons(){
-  const c=character();
-
-  if(!c || page!=="Inventário") return;
-
-  document.querySelectorAll("[data-item]")
-    .forEach(b=>{
-      const item=c.items[Number(b.dataset.item)];
-
-      if(!item || item.type!=="Poção" ||
-         item.qty<1) return;
-
-      const use=document.createElement("button");
-      use.textContent="🧪 Beber poção";
-
-      use.onclick=async()=>{
-        if(!confirm("Utilizar "+item.name+"?")) return;
-
-        const amount=prompt(
-          "Pontos de vida a recuperar (0 para outros efeitos)",
-          "0"
-        );
-
-        if(amount===null) return;
-
-        const healing=Number(amount);
-
-        if(!Number.isFinite(healing) || healing<0){
-          return alert("Valor inválido.");
-        }
-
-        const d=calc(c);
-        const oldHP=c.hp;
-        const oldQty=item.qty;
-
-        c.hp=Math.min(d.hp,(c.hp??d.hp)+healing);
-        item.qty--;
-
-        if(await save()){
-          sound("potion");
-          render();
-        }else{
-          c.hp=oldHP;
-          item.qty=oldQty;
-        }
-      };
-
-      b.parentElement.appendChild(use);
-    });
+async function useInventoryPotion(c,index){
+  const item=c?.items[index];if(!item||item.type!=="Poção"||item.qty<1)return false;
+  if(!confirm("Utilizar "+item.name+"?"))return false;
+  const amount=prompt("Pontos de vida a recuperar (0 para outros efeitos)","0");
+  if(amount===null)return false;
+  const healing=Number(amount);if(!Number.isFinite(healing)||healing<0){alert("Valor inválido.");return false;}
+  const d=calc(c),oldHP=c.hp,oldQty=item.qty;
+  c.hp=Math.min(d.hp,(c.hp??d.hp)+healing);item.qty--;
+  if(await save()){sound("potion");render();return true;}
+  c.hp=oldHP;item.qty=oldQty;return false;
 }
-
+window.GrimorioPotionUse=useInventoryPotion;
+function addPotionButtons(){
+  const c=character();if(!c||page!=="Inventário"||app.querySelector(".grim-inventory-v2"))return;
+  document.querySelectorAll("[data-item]").forEach(b=>{
+    const i=Number(b.dataset.item),item=c.items[i];if(!item||item.type!=="Poção"||item.qty<1)return;
+    const use=document.createElement("button");use.textContent="🧪 Beber poção";use.onclick=()=>useInventoryPotion(c,i);b.parentElement.appendChild(use);
+  });
+}
 /* INTEGRAÇÃO COM O GRIMÓRIO 0.3 */
 
 const originalRender=render;
