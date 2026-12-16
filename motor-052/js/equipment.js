@@ -119,10 +119,11 @@ function open(c){
  centre.append(stage,previewBtn,el('small','gear-model-note','Traje do modelo · ligação aos equipamentos em preparação'));
  board.append(l,centre,r);
  const action=el('div','gear-action'), metrics=el('div','gear-metrics'),stats=el('div','gear-stats'),selectedTitle=el('h3','','Escolhe uma posição'),search=el('input','gear-search');search.type='search';search.placeholder='Pesquisar equipamento…';search.setAttribute('aria-label','Pesquisar equipamento compatível');
+ const carry=el('div','gear-capacity');
  const results=el('div','gear-results'),extras=el('details','gear-extras'),msg=el('p','gear-message');msg.setAttribute('role','status');
  const inventory=btn('Abrir inventário',()=>{if(working)return;d.close();go('Inventário');window.scrollTo(0,0);},'gear-btn gear-inventory');
  const hint=el('p','gear-hint','Toca num espaço para escolher ou retirar um artigo.');
- action.append(metrics,stats,selectedTitle,hint,search,results,extras,inventory,msg);d.append(heading,board,action);
+ action.append(metrics,stats,carry,selectedTitle,hint,search,results,extras,inventory,msg);d.append(heading,board,action);
  let selected='',working=false,closed=false,viewer=null,previewToken=0;
  function safeCalc(){try{return calc(c);}catch(_){return {};}}
  function disposePreview(){previewToken++;viewer?.dispose();viewer=null;stage.replaceChildren();}
@@ -154,6 +155,7 @@ function open(c){
   }
   metrics.replaceChildren();const count=c.items.filter(active).length;metrics.append(el('span','',count+' equipado'+(count===1?'':'s')),el('span','',c.items.filter(x=>Number(x.qty)>0).length+' tipos de artigo'));
   const v=safeCalc(),x=[];if(Number.isFinite(v.ac))x.push('CA '+v.ac);if(Array.isArray(v.scores)&&Number.isFinite(v.scores[0]))x.push('FOR '+v.scores[0]);stats.textContent=x.join('  ·  ');
+  carry.replaceChildren();if(window.GrimorioCapacity)carry.append(window.GrimorioCapacity.card(c,true));
  }
  function itemRow(i,state,extra=false){
   const it=c.items[i],row=el('div','gear-item-row'),details=el('div','gear-item-detail');

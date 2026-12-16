@@ -314,14 +314,15 @@ finally{if($("saveChar"))$("saveChar").disabled=false}
 });
 }
 function inventory(c){
-app.innerHTML=`<h2>Mochila de ${esc(c.name)}</h2><button id="addItem">+ Novo objeto</button><div class="grid">${c.items.map((it,i)=>`<section>${img(it.image,"itemimg","🎒")}<h3>${esc(it.name)}</h3><small>${esc(it.type)} · ${esc(it.rarity)}</small><p>Quantidade: ${it.qty}</p><p>${esc(it.notes)}</p><button data-equip="${i}">${it.equipped?"Desequipar":"Equipar"}</button><button class="secondary" data-item="${i}">Editar</button></section>`).join("")}</div><div id="itemEditor"></div>`;
+app.innerHTML=`<h2>Mochila de ${esc(c.name)}</h2><button id="addItem">+ Novo objeto</button><div class="grid">${c.items.map((it,i)=>`<section>${img(it.image,"itemimg","🎒")}<h3>${esc(it.name)}</h3><small>${esc(it.type)} · ${esc(it.rarity)}</small><p>Quantidade: ${it.qty}</p>${window.GrimorioCapacity?`<small class="carry-item-weight">${window.GrimorioCapacity.weight(it)===null?"Peso não definido":window.GrimorioCapacity.format(window.GrimorioCapacity.weight(it))+" kg/un. · "+window.GrimorioCapacity.format(window.GrimorioCapacity.weight(it)*Math.max(0,it.qty))+" kg total"}</small>`:""}<p>${esc(it.notes)}</p><button data-equip="${i}">${it.equipped?"Desequipar":"Equipar"}</button><button class="secondary" data-item="${i}">Editar</button></section>`).join("")}</div><div id="itemEditor"></div>`;
 btn("addItem",()=>itemEditor(c,-1));
 document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>itemEditor(c,num(b.dataset.item)));
 document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=async()=>{const i=num(b.dataset.equip),it=c.items[i];if(window.GrimorioEquipment){b.disabled=true;try{const r=await window.GrimorioEquipment.toggle(c,i);if(r.ok)render();}finally{b.disabled=false;}return;}it.equipped=!it.equipped;await save();render()});
 }
 function itemEditor(c,i){
 const it=c.items[i]||{name:"",type:"Arma",rarity:"Comum",qty:1,notes:"",image:"",bonus:zero(),ac:0,equipped:false};
-$("itemEditor").innerHTML=`<section><h3>Editar objeto</h3><label>Nome</label><input id="iname" value="${esc(it.name)}"><label>Categoria</label><select id="itype">${options([...new Set(["Arma","Armadura","Escudo","Acessório","Bolsa","Poção","Pergaminho","Material","Outro",...(it.type?[it.type]:[])])],it.type)}</select>${window.GrimorioEquipment?'<label for="igear">Posição de equipamento</label><select id="igear">'+window.GrimorioEquipment.kindOptions(it)+'</select><small>Escolhe uma posição ou deixa a aplicação sugerir pelo nome e categoria.</small>':''}<label>Raridade</label><select id="rarity">${options(["Comum","Incomum","Raro","Muito raro","Lendário","Artefacto"],it.rarity)}</select><label>Quantidade</label><input id="qty" type="number" min="0" value="${it.qty}"><label>Imagem</label><input id="iphoto" type="file" accept="image/*"><label>Descrição, dano e efeitos</label><textarea id="inotes">${esc(it.notes)}</textarea><h3>Bónus quando equipado</h3><div class="stats">${attrs.map((a,j)=>`<div><label>${a}</label><input id="ib${j}" type="number" value="${it.bonus[j]}"></div>`).join("")}</div><label>Bónus adicional de CA</label><input id="iac" type="number" value="${it.ac}"><button id="isave">Guardar objeto</button>${i>=0?'<button id="idelete" class="secondary">Eliminar</button>':""}</section>`;
+$("itemEditor").innerHTML=`<section><h3>Editar objeto</h3><label>Nome</label><input id="iname" value="${esc(it.name)}"><label>Categoria</label><select id="itype">${options([...new Set(["Arma","Armadura","Escudo","Acessório","Bolsa","Poção","Pergaminho","Material","Outro",...(it.type?[it.type]:[])])],it.type)}</select>${window.GrimorioEquipment?'<label for="igear">Posição de equipamento</label><select id="igear">'+window.GrimorioEquipment.kindOptions(it)+'</select><small>Escolhe uma posição ou deixa a aplicação sugerir pelo nome e categoria.</small>':''}<label>Raridade</label><select id="rarity">${options(["Comum","Incomum","Raro","Muito raro","Lendário","Artefacto"],it.rarity)}</select><label>Quantidade</label><input id="qty" type="number" min="0" value="${it.qty}">${window.GrimorioCapacity?.fields(it)||""}<label>Imagem</label><input id="iphoto" type="file" accept="image/*"><label>Descrição, dano e efeitos</label><textarea id="inotes">${esc(it.notes)}</textarea><h3>Bónus quando equipado</h3><div class="stats">${attrs.map((a,j)=>`<div><label>${a}</label><input id="ib${j}" type="number" value="${it.bonus[j]}"></div>`).join("")}</div><label>Bónus adicional de CA</label><input id="iac" type="number" value="${it.ac}"><button id="isave">Guardar objeto</button>${i>=0?'<button id="idelete" class="secondary">Eliminar</button>':""}</section>`;
+window.GrimorioCapacity?.bindFields();
 $("itemEditor").scrollIntoView();
 btn("isave",async()=>{
 if(!val("iname").trim())return alert("Introduz um nome.");
@@ -331,8 +332,9 @@ const x={...it,name:val("iname").trim(),type:val("itype"),rarity:val("rarity"),q
 const photo=await imageFile($("iphoto").files[0]);
 if(photo)x.image=photo;
 if($("igear"))x.gearKind=val("igear");
+if(window.GrimorioCapacity){window.GrimorioCapacity.readFields(x);const result=window.GrimorioCapacity.checkAddition(c,i,x);if(!result.ok){alert(result.message);return;}}
 if(i<0)c.items.push(x);else c.items[i]=x;
-if(await save())render();
+if(await save())render();else if(i<0)c.items.pop();else c.items[i]=it;
 }catch(e){alert(e.message)}
 finally{if($("isave"))$("isave").disabled=false}
 });
