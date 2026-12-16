@@ -1,7 +1,7 @@
-/* Grimório 0.6.7.5 — personal inventory presentation and non-mechanical categories. */
+/* Grimório 0.6.7.6 — approved illustrated inventory designs; existing storage, categories and capacity unchanged. */
 (()=>{
 'use strict';
-const layouts={grid:'A — Élfico · Grelha',cards:'B — Aventureiro · Cartões',list:'C — Dracónico · Lista'};
+const layouts={grid:'A — Clássico · Grelha',cards:'B — Aventureiro · Cartões',list:'C — Arcano · Lista'};
 const definitions=[
  ['weapons','Armas','g8'],['armor','Armaduras','g6'],['clothes','Vestuário','i12'],['accessories','Acessórios','g11'],['potions','Poções','i2'],['food','Comida','i0'],['drinks','Bebidas','i1'],['bags','Bolsas','i13'],['scrolls','Pergaminhos','i3'],['materials','Materiais','i4'],['books','Livros','i6'],['treasure','Tesouros','i8'],['keys','Chaves','i5'],['tools','Ferramentas','i7'],['artifacts','Artefactos','i10'],['ingredients','Ingredientes','i9'],['objects','Objetos','i11'],['other','Outros','i11']];
 const baseCategories=definitions.map(([id,name,icon])=>({id,name,icon,favorite:['weapons','armor','food','potions','objects'].includes(id),hidden:false}));
@@ -48,6 +48,7 @@ function itemIcon(it,cat){
  const g={head:'g0',shoulders:'g1',gloves:'g2',waist:'g3',legs:'g4',feet:'g5',body:'g6',back:'g7',left:'g9',neck:'g10',ring:'g11',ring1:'g11',ring2:'g11',bag:'g12',right:'g8'};
  if(cat.id==='weapons'){if(/\b(arco|besta)\b/.test(name))return 'g13';if(/\b(cajado|varinha)\b/.test(name))return 'g14';if(/\b(adaga|faca)\b/.test(name))return 'g15';return 'g8';}
  if(cat.id==='armor'||cat.id==='accessories')return g[kind]||cat.icon;
+ if(cat.id==='clothes'&&/\b(botas|sapatos)\b/.test(name))return 'g5';
  return cat.icon;
 }
 const colors={'comum':'#96958c','incomum':'#7fc885','raro':'#70b5ec','muito raro':'#bf8ce8','epico':'#bf8ce8','lendario':'#e5bc59','artefacto':'#ef9b6b'};
@@ -57,9 +58,12 @@ const btn=(str,fn,cls='secondary')=>{const b=elt('button',cls,str);b.type='butto
 const cap=()=>window.GrimorioCapacity;
 const fmt=v=>cap().format(v);
 const quantity=it=>Math.max(0,Math.floor(Number(it?.qty)||0));
-function picture(code,src,cls='inv-pic'){
+// The twelve illustrations in the approved design. Use custom item/category artwork first.
+const approvedArt={g8:0,g6:1,g9:2,g5:3,i2:4,i13:5,g12:5,i3:6,g11:7,i4:8,i10:8,i0:9,i5:10,i8:11};
+function picture(code,src,cls='inv-pic',layout=null){
  const e=elt('span',cls);e.setAttribute('aria-hidden','true');
  if(validImage(src)){const im=elt('img');im.src=src;im.alt='';im.loading='lazy';e.append(im);}
+ else if(layout&&Object.hasOwn(approvedArt,code)){let idx=approvedArt[code];e.classList.add('inv-approved-art','inv-approved-'+layout);e.style.backgroundPosition=(idx%4*100/3)+'% '+(Math.floor(idx/4)*50)+'%';}
  else {code=iconSet.has(code)?code:'i11';let idx=Number(code.slice(1));e.classList.add(code.startsWith('g')?'inv-gear-icon':'inv-category-icon');e.style.backgroundPosition=(idx%4*100/3)+'% '+(Math.floor(idx/4)*100/3)+'%';}
  return e;
 }
@@ -77,7 +81,7 @@ function meter(x,circular=false){const amount=(x.unknown?'≥ ':'')+fmt(x.value)
  const label=elt('span','inv-meter-label',x.label),bar=elt('div','inv-meter-bar');const track=elt('span','inv-meter-fill');track.style.width=p+'%';bar.append(track);
  bar.style.setProperty('--fill',p+'%');bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',x.label);bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(Math.round(p)));
  const val=elt('strong','inv-meter-value',amount);
- if(circular&&x.max!==null){const ring=elt('div','inv-ring');ring.style.setProperty('--fill',p+'%');ring.setAttribute('aria-hidden','true');ring.append(elt('span','',Math.round(raw>100?100:p)+'%'));row.append(ring,label,val);}
+ if(circular&&x.max!==null){const ring=elt('div','inv-ring');ring.style.setProperty('--fill',p+'%');ring.setAttribute('role','progressbar');ring.setAttribute('aria-label',x.label);ring.setAttribute('aria-valuemin','0');ring.setAttribute('aria-valuemax','100');ring.setAttribute('aria-valuenow',String(Math.round(p)));const center=elt('span','inv-ring-center');center.append(label,elt('strong','',Number.isFinite(raw)?Math.round(raw)+'%':'100%+'));ring.append(center);row.append(ring,val);}
  else {row.append(label,val);if(x.max!==null)row.append(bar);}
  return row;
 }
@@ -86,7 +90,7 @@ function summary(c,p){
  const portrait=picture('i13',c.portrait,'inv-portrait');intro.append(portrait);
  const name=elt('div','inv-character');name.append(elt('h2','',c.name||'Personagem'),elt('p','inv-subtitle','Nível '+c.level+' · '+({free:'Livre',dnd:'D&D',homebrew:'Homebrew'}[m.rules.mode])));
  if(m.rules.mode==='dnd')name.append(elt('small','','FOR '+m.strength));intro.append(name,elt('span','inv-status inv-status-'+s.level,s.label));hero.append(intro);
- const meters=elt('div','inv-meters');for(const x of m.constraints){if(x.key==='units'&&x.max===null)continue;const copy={...x,label:({weight:'Carga',units:'Unidades',bagWeight:'Peso na bolsa',bagUnits:'Bolsa (artigos)'})[x.key]};meters.append(meter(copy,p.layout==='list'));}
+ const meters=elt('div','inv-meters');for(const x of m.constraints){if(x.key==='units'&&x.max===null)continue;const copy={...x,label:({weight:'Peso',units:'Unidades',bagWeight:'Peso na bolsa',bagUnits:'Bolsa'})[x.key]};meters.append(meter(copy,p.layout==='list'));}
  hero.append(meters);
  const info=elt('div','inv-load-info');info.append(elt('small','',m.bag?'Bolsa: '+m.bag.name:'Sem bolsa equipada'),elt('small','',' '+m.units+' unidade'+(m.units===1?'':'s')+' no inventário'));
  if(m.unknown)info.append(elt('small','inv-warning',m.unknown+' sem peso definido · total mínimo.'));
@@ -144,8 +148,9 @@ function openCategories(c,onChoose){
 }
 function itemDetail(c,i){
  const it=c.items[i];if(!it)return;const cat=category(c,it),d=elt('dialog','inv-dialog inv-detail');d.setAttribute('aria-label',it.name||'Artigo');
+ d.classList.add('inv-detail-'+preferences(c).layout);d.style.setProperty('--rarity',rarity(it));
  const top=elt('div','inv-dialog-top');top.append(elt('h2','',it.name||'Artigo'),btn('Fechar ×',()=>d.close()));d.append(top);
- const image=picture(itemIcon(it,cat),it.image||cat.image,'inv-detail-img');image.style.setProperty('--rarity',rarity(it));d.append(image);
+ const image=picture(itemIcon(it,cat),it.image||cat.image,'inv-detail-img',preferences(c).layout);image.style.setProperty('--rarity',rarity(it));d.append(image);
  const details=elt('div','inv-detail-meta');details.append(elt('span','inv-rarity',it.rarity||'Comum'),elt('span','',cat.name),elt('span','','Qtd. '+quantity(it)),elt('span','',cap().weight(it)===null?'Peso não definido':fmt(cap().weight(it))+' kg/un. · '+fmt(cap().weight(it)*quantity(it))+' kg total'));
  if(it.equipped&&quantity(it))details.append(elt('span','inv-equipped','Equipado'));d.append(details);
  if(it.notes)d.append(elt('p','inv-description',it.notes));
@@ -160,22 +165,39 @@ function itemDetail(c,i){
 }
 function renderInventory(c){
  const p=preferences(c),s=state(c);if(!p.categories.some(x=>x.id===s.filter&&!x.hidden)&&s.filter!=='all')s.filter='all';
- const root=elt('div','grim-inventory-v2 inv-layout-'+p.layout);const header=elt('div','inv-page-title');header.append(elt('h2','','Inventário'),btn('+ Objeto',()=>itemEditor(c,-1),''));header.lastChild.id='addItem';root.append(header,summary(c,p));
- const toolbar=elt('div','inv-toolbar');toolbar.append(btn('Configurar capacidade',()=>cap().open(c)));const equipDestination=elt('div','inv-equip-placement');toolbar.append(equipDestination);root.append(toolbar);
+ const root=elt('div','grim-inventory-v2 inv-layout-'+p.layout);
+ const header=elt('div','inv-page-title');header.append(elt('h2','','Inventário'));
+ if(p.layout==='cards')header.classList.add('inv-adventure-banner');root.append(header,summary(c,p));
+ const toolbar=elt('div','inv-toolbar');const add=btn('+ Objeto',()=>itemEditor(c,-1),'');add.id='addItem';toolbar.append(add,btn('Capacidade',()=>cap().open(c)));toolbar.lastChild.setAttribute('aria-label','Configurar capacidade');const equipDestination=elt('div','inv-equip-placement');toolbar.append(equipDestination);root.append(toolbar);
  const filters=elt('div','inv-filters'),nav=elt('div','inv-favorites');nav.setAttribute('aria-label','Separadores favoritos');
- const more=btn('Categorias ▾',()=>openCategories(c,id=>{s.filter=id;render();}),'inv-more-cat secondary');filters.append(nav,more);root.append(filters);
- const searchRow=elt('div','inv-search-row'),search=elt('input','inv-search');search.type='search';search.placeholder='Pesquisar no inventário…';search.value=s.search;search.setAttribute('aria-label','Pesquisar no inventário');const sort=elt('select','inv-sort');sort.setAttribute('aria-label','Ordenar');for(const [v,l] of [['original','Ordenar'],['name','Nome'],['weight','Peso'],['quantity','Quantidade'],['rarity','Raridade']]){const o=elt('option','',l);o.value=v;sort.append(o);}sort.value=s.sort;searchRow.append(search,sort);root.append(searchRow);
+ const more=btn('Categorias ▾',()=>openCategories(c,id=>{s.filter=id;render();}),'inv-more-cat secondary');filters.append(nav,more);
+ const searchRow=elt('div','inv-search-row'),search=elt('input','inv-search');search.type='search';search.placeholder='Pesquisar…';search.value=s.search;search.setAttribute('aria-label','Pesquisar no inventário');const sort=elt('select','inv-sort');sort.setAttribute('aria-label','Ordenar');for(const [v,l] of [['original','Ordenar'],['name','Nome'],['weight','Peso'],['quantity','Quantidade'],['rarity','Raridade']]){const o=elt('option','',l);o.value=v;sort.append(o);}sort.value=s.sort;searchRow.append(search,sort);
+ if(p.layout==='list')root.append(searchRow,filters);else root.append(filters,searchRow);
  const equipped=btn(s.equipped?'Só equipados ✓':'Só equipados',()=>{s.equipped=!s.equipped;equipped.textContent=s.equipped?'Só equipados ✓':'Só equipados';equipped.setAttribute('aria-pressed',String(s.equipped));draw();},'secondary inv-filter-equipped');equipped.setAttribute('aria-pressed',String(s.equipped));
  const info=elt('div','inv-results-info'),count=elt('span');info.append(count,equipped);root.append(info);
  const list=elt('div','inv-items');root.append(list);
+ const preview=elt('section','inv-selected-preview');preview.hidden=true;root.append(preview);
  const editor=elt('div');editor.id='itemEditor';root.append(editor);
- function drawNav(){nav.replaceChildren();const mk=(id,name)=>{const b=btn(name,()=>{s.filter=id;drawNav();draw();},'secondary inv-tab');b.setAttribute('aria-pressed',String(s.filter===id));return b;};nav.append(mk('all','Todos'));for(const x of p.categories.filter(x=>!x.hidden&&x.favorite))nav.append(mk(x.id,x.name));if(s.filter!=='all'&&!p.categories.some(x=>x.favorite&&!x.hidden&&x.id===s.filter)){const c=p.categories.find(x=>x.id===s.filter);if(c)nav.append(mk(c.id,c.name));}}
- function draw(){list.replaceChildren();const rows=filterRows(c,s,p);count.textContent=rows.length+' '+(rows.length===1?'tipo de artigo':'tipos de artigo');if(!rows.length){list.append(elt('p','inv-empty',c.items.length?'Nenhum artigo nesta pesquisa.':'O teu inventário está vazio.'));return;}
-  for(const {it,i,cat} of rows){const tile=btn('',()=>itemDetail(c,i),'inv-item');tile.setAttribute('aria-label',(it.name||'Artigo')+' · '+quantity(it)+' unidades'+(it.equipped&&quantity(it)?' · equipado':''));tile.style.setProperty('--rarity',rarity(it));
-   const art=elt('div','inv-item-visual');art.append(picture(itemIcon(it,cat),it.image||cat.image),elt('span','inv-item-qty','×'+quantity(it)));if(it.equipped&&quantity(it))art.append(elt('span','inv-item-worn','✓'));
-   const meta=elt('div','inv-item-meta');meta.append(elt('strong','inv-item-name',it.name||'Sem nome'),elt('small','inv-item-rarity',it.rarity||'Comum'),elt('small','inv-item-weight',cap().weight(it)===null?'Peso —':fmt(cap().weight(it))+' kg/un.'));
-   tile.append(art,meta);list.append(tile);
-  }
+ function drawNav(){nav.replaceChildren();const mk=(id,name,cat)=>{const b=btn('' ,()=>{s.filter=id;drawNav();draw();},'secondary inv-tab');b.append(cat?picture(cat.icon,cat.image,'inv-tab-icon',p.layout):elt('span','inv-all-symbol','▦'),elt('span','',name));b.setAttribute('aria-pressed',String(s.filter===id));return b;};nav.append(mk('all','Todos'));for(const x of p.categories.filter(x=>!x.hidden&&x.favorite))nav.append(mk(x.id,x.name,x));if(s.filter!=='all'&&!p.categories.some(x=>x.favorite&&!x.hidden&&x.id===s.filter)){const c=p.categories.find(x=>x.id===s.filter);if(c)nav.append(mk(c.id,c.name,c));}}
+ function selection(rows){
+   if(p.layout!=='grid'||!rows.length){preview.hidden=true;return;}
+   let current=rows.find(x=>x.i===s.selected);if(!current){current=rows[0];s.selected=current.i;}
+   const {it,i,cat}=current;preview.hidden=false;preview.replaceChildren();preview.style.setProperty('--rarity',rarity(it));
+   const art=picture(itemIcon(it,cat),it.image||cat.image,'inv-preview-art',p.layout);const content=elt('div','inv-preview-content');
+   const title=elt('h3','',it.name||'Artigo');const meta=elt('div','inv-preview-meta');meta.append(elt('span','inv-item-rarity',it.rarity||'Comum'),elt('span','',cap().weight(it)===null?'Peso —':fmt(cap().weight(it))+' kg/un.'),elt('span','','×'+quantity(it)));
+   content.append(title,meta);if(it.notes)content.append(elt('p','inv-preview-description',it.notes));if(it.equipped&&quantity(it))content.append(elt('small','inv-preview-equipped','✓ Equipado'));content.append(btn('Ver / gerir artigo',()=>itemDetail(c,i),'secondary inv-preview-action'));preview.append(art,content);
+   for(const tile of list.children)if(tile.classList.contains('inv-item'))tile.setAttribute('aria-pressed',String(Number(tile.dataset.invIndex)===i));
+ }
+ function draw(){list.replaceChildren();const rows=filterRows(c,s,p);count.textContent=rows.length+' '+(rows.length===1?'tipo de artigo':'tipos de artigo');if(!rows.length){list.append(elt('p','inv-empty',c.items.length?'Nenhum artigo nesta pesquisa.':'O teu inventário está vazio.'));selection(rows);return;}
+  for(const {it,i,cat} of rows){const tile=btn('',()=>{if(p.layout==='grid'){s.selected=i;selection(rows);preview.scrollIntoView({block:'nearest'});}else itemDetail(c,i);},'inv-item');tile.dataset.invIndex=String(i);tile.setAttribute('aria-label',(it.name||'Artigo')+' · '+quantity(it)+' unidades'+(it.equipped&&quantity(it)?' · equipado':''));tile.style.setProperty('--rarity',rarity(it));
+   const art=elt('div','inv-item-visual');art.append(picture(itemIcon(it,cat),it.image||cat.image,'inv-pic',p.layout));
+   const worn=it.equipped&&quantity(it)?elt('span','inv-item-worn','✓'):null,qty=elt('span','inv-item-qty','×'+quantity(it));if(worn)worn.title='Equipado';
+   const meta=elt('div','inv-item-meta');meta.append(elt('strong','inv-item-name',it.name||'Sem nome'),elt('small','inv-item-rarity',it.rarity||'Comum'),elt('small','inv-item-weight',cap().weight(it)===null?'Peso —':fmt(cap().weight(it))+' kg'));
+   if(p.layout==='grid'){art.append(qty);if(worn)art.append(worn);tile.append(art,meta);}
+   else if(p.layout==='cards'){tile.append(art,meta);if(worn)tile.append(worn);tile.append(qty);}
+   else {tile.append(art,meta);const marks=elt('div','inv-list-marks');marks.append(worn||elt('span','inv-mark-space'),qty);tile.append(marks);}
+   list.append(tile);
+  }selection(rows);
  }
  search.oninput=()=>{s.search=search.value;draw();};sort.onchange=()=>{s.sort=sort.value;draw();};drawNav();draw();app.replaceChildren(root);
 }
@@ -183,9 +205,9 @@ function settingsPanel(c){
  const panel=elt('section','inv-settings');panel.append(elt('h2','','Aspeto do inventário'));if(!c){panel.append(elt('p','','Seleciona uma personagem para personalizar o inventário.'));return panel;}
  const p=preferences(c),form=elt('div','inv-layout-choices');let selected=p.layout;
  for(const [id,label] of Object.entries(layouts)){const row=elt('label','inv-layout-option');const radio=elt('input');radio.type='radio';radio.name='inv-layout-'+c.id;radio.value=id;radio.checked=id===selected;radio.onchange=()=>{if(radio.checked)selected=id;};
- const miniature=elt('span','inv-mini inv-mini-'+id);for(let n=0;n<6;n++)miniature.append(elt('i'));
+ const miniature=elt('img','inv-approved-preview');miniature.src='motor-052/css/inv-'+id+'-preview.webp';miniature.alt='Exemplo visual '+label;miniature.loading='lazy';
  const text=elt('div','inv-layout-label');text.append(elt('strong','',label),elt('small','',({grid:'Imagens grandes numa grelha visual.',cards:'Cartões ilustrados com nome e peso.',list:'Lista compacta e indicadores circulares.'})[id]));row.append(radio,miniature,text);form.append(row);}
- panel.append(elt('p','',c.name+' · o tema da personagem mantém-se.'),form);
+ panel.append(elt('p','',c.name+' · escolhe um dos três estilos ilustrados. O tema das restantes páginas mantém-se.'),form);
  const saveButton=btn('Guardar aspeto',async()=>{saveButton.disabled=true;try{if(await savePref(c,{...p,layout:selected})){render();status('✓ Aspeto do inventário guardado');}}finally{saveButton.disabled=false;}},'');
  panel.append(saveButton,btn('Gerir separadores',()=>openCategories(c,null)));return panel;
 }
@@ -196,7 +218,7 @@ function navIndicator(c){
 window.GrimorioInventory=Object.freeze({layouts,preferences,category,categoryOptions,autoCategory,loadState,filterRows,openCategories,renderInventory});
 inventory=renderInventory;
 const previous=render;
-render=function(){previous();const c=character();if(page==='Inventário'&&c){const target=app.querySelector('.inv-equip-placement'),b=app.querySelector('.grim-gear-entry');if(target&&b)target.append(b);}
+render=function(){previous();const c=character();const html=document.documentElement;for(const id of Object.keys(layouts))html.classList.remove('grim-inv-'+id);if(page==='Inventário'&&c){const root=app.querySelector('.grim-inventory-v2');if(root){html.classList.add('grim-inv-'+preferences(c).layout);const target=root.querySelector('.inv-equip-placement'),b=app.querySelector('.grim-gear-entry');if(target&&b)target.append(b);const tabs=app.querySelector('.grim-sheet-tabs');if(tabs){const more=elt('details','inv-character-areas');more.append(elt('summary','','Ficha e outras áreas'),tabs);root.insertBefore(more,root.querySelector('#itemEditor'));}}}
  if(page==='Mais'){const p=settingsPanel(c),index=app.querySelector('.grim-settings-index');if(index){index.after(p);const grid=index.querySelector('.grim-session-grid');grid?.append(btn('Aspeto do inventário',()=>p.scrollIntoView({block:'start'})));}else app.prepend(p);}
  navIndicator(c);
 };render();
