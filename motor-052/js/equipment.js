@@ -137,7 +137,7 @@ function open(c){
   try{
    const p=api.preference(c),bg=scenes.resolve(c,p);if(bg.url)stage.style.backgroundImage='linear-gradient(0deg,#08130d4d,transparent 55%,#07140b36),url("'+bg.url+'")';else stage.style.backgroundImage='';
    const canvas=el('canvas','gear-canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Pré-visualização 3D da personagem');stage.append(canvas);
-   const options={preset:p.preset,pedestal:p.pedestal,motion:false,clip:p.clip,onError:()=>{if(token===previewToken&&!closed){viewer?.dispose();viewer=null;fallback();}}};
+   const options={preset:p.preset,appearance:p.appearance,pedestal:p.pedestal,motion:false,clip:p.clip,onError:()=>{if(token===previewToken&&!closed){viewer?.dispose();viewer=null;fallback();}}};
    const next=p.preset==='importado'?await glb.create(canvas,glb.parse(glb.decode(p.glb.data)),options):engine.create(canvas,options);
    if(closed||token!==previewToken){next.dispose();return;}viewer=next;
    // Narrow paper-doll center: leave a margin around weapons and wide imported models.
