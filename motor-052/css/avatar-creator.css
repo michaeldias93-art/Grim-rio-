@@ -52,3 +52,10 @@ html body dialog.grim-creator .cr-top{display:flex;align-items:center;justify-co
 .grim-creator .cr-panel>h3,.grim-creator .cr-fields>h3{grid-column:1/-1;font:700 17px/1.2 Georgia,serif;margin:0;color:var(--cr-title)}
 @media(max-width:350px){html body dialog.grim-creator{border-width:5px!important;padding:3px 4px 8px;}.cr-logo:before{width:30px;height:30px}.cr-logo{font-size:19px}.cr-fields{gap:5px}.cr-tab-icon{display:none}.grim-creator .cr-tab{min-height:36px}.grim-creator .cr-swatch{width:24px;height:24px;min-height:24px}.cr-field{font-size:12px}}
 @media(min-width:600px){.cr-canvas{height:clamp(330px,49dvh,480px)}.cr-fields{column-gap:18px}}
+
+/* Additional anatomical controls, leaving the three approved themes unchanged. */
+.cr-custom{border:1px solid var(--cr-edge);border-radius:8px;padding:8px;color:var(--cr-text)}
+.cr-custom>summary{cursor:pointer;font-weight:700;margin-bottom:4px}
+.cr-custom .cr-fields{margin-top:8px}
+.cr-workshop .cr-custom{color:#302010;background:#e6c59455}
+.cr-workshop .cr-custom input[type=text]{color:#302010!important;background:#ead4ac!important}
