@@ -1,4 +1,4 @@
-/* Grimório 0.6.7.12 — original 2D illustration test. No inventory mutations. */
+/* Grimório 0.6.7.13 — fitted character illustrations and independent grips. No inventory mutations. */
 (()=>{
 'use strict';
 const ROOT='motor-052/css/avatar2d-';
@@ -32,35 +32,51 @@ function actual(c){
 function src(file){return ROOT+file;}
 function mount(stage,c,{outfit=pref(c).outfit,demo=null}={}){
  const group=el('div','a2d-composition');group.setAttribute('role','img');
- const body=el('img','a2d-body');body.alt='';body.decoding='async';body.draggable=false;body.src=src(outfit==='swim'?'elyndar-swim.webp':'elyndar-bard.webp');group.append(body);
  const info=demo?{layers:demo,unsupported:[]}:actual(c),names=[];
- for(const a of info.layers){const asset=ASSET[a.id];if(!asset)continue;const img=el('img','a2d-layer a2d-'+a.id+' a2d-slot-'+a.slot);img.src=src(asset.file);img.alt='';img.draggable=false;img.decoding='async';img.dataset.slot=a.slot;img.dataset.asset=a.id;group.append(img);names.push((a.name||asset.name)+(a.generic?' (visual genérico)':''));}
+ const armor=info.layers.some(a=>a.id==='armor'&&a.slot==='body');
+ const isSword=a=>['elf','shadow'].includes(a.id)&&['left','right'].includes(a.slot);
+ const held=new Set(info.layers.filter(isSword).map(a=>a.slot));
+ const body=el('img','a2d-body'+(held.has('right')?' a2d-hide-right':'')+(held.has('left')?' a2d-hide-left':''));body.alt='';body.decoding='async';body.draggable=false;
+ // The breastplate has its own fitted illustration for each underlying outfit,
+ // rather than stretching one generic plate over different silhouettes.
+ body.src=src('elyndar-'+(outfit==='swim'?'swim':'bard')+(armor?'-armor':'')+'.webp');body.dataset.armor=String(armor);group.append(body);
+ for(const a of info.layers){
+  const asset=ASSET[a.id];if(!asset)continue;
+  names.push((a.name||asset.name)+(a.generic?' (visual genérico)':''));
+  if(a.id==='armor')continue;
+  const img=el('img','a2d-layer a2d-'+a.id+' a2d-slot-'+a.slot);img.src=src(asset.file);img.alt='';img.draggable=false;img.decoding='async';img.dataset.slot=a.slot;img.dataset.asset=a.id;group.append(img);
+ }
+ // Closed fingers are drawn OVER the weapon handle. The neutral hands are
+ // clipped out only for the corresponding occupied sword slot.
+ for(const slot of held){const grip=el('img','a2d-grip a2d-grip-'+slot);grip.src=src('grip.webp');grip.alt='';grip.draggable=false;grip.decoding='async';grip.dataset.hand=slot;group.append(grip);}
  group.setAttribute('aria-label',(c.name||'Personagem')+' · '+(outfit==='swim'?'Fato de banho':'Traje de bardo')+(names.length?' · '+names.join(', '):''));
  stage.replaceChildren(group);
  return {text: (names.length?'Visível: '+names.join(' · '):'Sem equipamento visual aplicado.')+(info.unsupported.length?' · Sem imagem 2D: '+info.unsupported.join(', '):''), count:names.length};
 }
+
 let active=null;
 function open(c){
  if(!supported(c)||active)return;
  const focus=document.activeElement,dialog=el('dialog','grim-avatar-dialog grim-avatar2d-dialog');active=dialog;dialog.setAttribute('aria-label','Avatar 2D de '+c.name);
  const header=el('div','av-top'),h=el('div','av-heading');h.append(el('small','','AVATARES ILUSTRADOS · TESTE'),el('h2','',c.name));header.append(h,btn('Fechar ×',()=>dialog.close(),'av-button av-close'));
  const stage=el('div','av-stage a2d-stage'),controls=el('div','av-controls'),desc=el('p','av-notice'),badge=el('span','a2d-mode-badge','Equipamento real');
- const p=pref(c);let outfit=p.outfit,preview=false,sword='elf',shield=true,armor=true;
+ const p=pref(c);let outfit=p.outfit,preview=false,sword='elf',shield=true,armor=true,hand='right';
  const scene=window.GrimorioAvatarScenes.resolve(c,window.GrimorioAvatar.preference(c));if(scene?.url)stage.style.backgroundImage='url("'+scene.url+'")';
  const toggle=el('div','a2d-choice'),real=btn('Equipamento real',()=>{preview=false;draw();}),demo=btn('Experimentar peças',()=>{preview=true;draw();});toggle.append(real,demo);
  const attire=el('div','a2d-choice'),bard=btn('Traje de bardo',()=>{outfit='bard';setPref(c,{outfit});draw();}),swim=btn('Fato de banho',()=>{outfit='swim';setPref(c,{outfit});draw();});attire.append(bard,swim);
  const demoBox=el('div','av-config-block a2d-demo'),weapons=el('div','a2d-choice'),none=btn('Sem espada',()=>{sword='';draw();}),elf=btn('Élfica',()=>{sword='elf';draw();}),shadow=btn('Sombras',()=>{sword='shadow';draw();});weapons.append(none,elf,shadow);
+ const hands=el('div','a2d-choice'),rightHand=btn('Mão direita',()=>{hand='right';draw();}),leftHand=btn('Mão esquerda',()=>{hand='left';draw();});hands.append(rightHand,leftHand);
  const extras=el('div','a2d-choice'),shieldButton=btn('Escudo',()=>{shield=!shield;draw();}),armorButton=btn('Peitoral',()=>{armor=!armor;draw();});extras.append(shieldButton,armorButton);
- demoBox.append(el('h3','','Peças de demonstração'),weapons,extras,el('p','av-notice','Este modo não cria objetos nem altera atributos ou inventário.'));
+ demoBox.append(el('h3','','Peças de demonstração'),weapons,hands,extras,el('p','av-notice','Este modo não cria objetos nem altera atributos ou inventário.'));
  const use=btn('Usar 2D no painel de equipamento',()=>{setPref(c,{mode:'2d'});dialog.close();},'av-button av-save');
  controls.append(badge,toggle,el('p','av-notice','Traje visual (não altera o equipamento)'),attire,demoBox,desc,use);
  dialog.append(header,stage,controls);
  function press(b,on){b.setAttribute('aria-pressed',String(on));}
  function draw(){
-  const layers=[];if(sword)layers.push({id:sword,slot:'right'});if(shield)layers.push({id:'shield',slot:'left'});if(armor)layers.push({id:'armor',slot:'body'});
+  const layers=[];if(sword)layers.push({id:sword,slot:hand});if(shield)layers.push({id:'shield',slot:hand==='right'?'left':'right'});if(armor)layers.push({id:'armor',slot:'body'});
   desc.textContent=mount(stage,c,{outfit,demo:preview?layers:null}).text;
   badge.textContent=preview?'Demonstração · sem alterações na ficha':'Equipamento real';
-  demoBox.hidden=!preview;press(real,!preview);press(demo,preview);press(bard,outfit==='bard');press(swim,outfit==='swim');press(none,!sword);press(elf,sword==='elf');press(shadow,sword==='shadow');press(shieldButton,shield);press(armorButton,armor);
+  demoBox.hidden=!preview;press(real,!preview);press(demo,preview);press(bard,outfit==='bard');press(swim,outfit==='swim');press(none,!sword);press(elf,sword==='elf');press(shadow,sword==='shadow');press(shieldButton,shield);press(armorButton,armor);press(rightHand,hand==='right');press(leftHand,hand==='left');
  }
  dialog.addEventListener('close',()=>{dialog.remove();active=null;focus?.focus?.({preventScroll:true});},{once:true});
  document.body.append(dialog);dialog.showModal();draw();
