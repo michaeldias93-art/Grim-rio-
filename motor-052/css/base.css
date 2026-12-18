@@ -564,3 +564,10 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
 .a2d-grip-left{right:17.4%;transform:scale(-1,-1)}
 .a2d-shield.a2d-slot-left{right:2.5%;top:40%;width:35%;height:34%}
 .a2d-shield.a2d-slot-right{left:2.5%;top:40%;width:35%;height:34%}
+
+/* 0.6.7.14: character-specific wardrobe and visual alignment controls */
+.grim-avatar2d-dialog .a2d-fit summary{cursor:pointer;color:var(--accent,#e2c47e);font-weight:700;padding:5px 0}
+.grim-avatar2d-dialog .a2d-fit select{display:block;width:100%;margin:8px 0}
+.grim-avatar2d-dialog .a2d-fit-row{display:flex;flex-direction:column;gap:3px;margin:6px 0;font:inherit;color:inherit}
+.grim-avatar2d-dialog .a2d-fit-row input{width:100%;padding:0;accent-color:var(--accent,#e2c47e)}
+.grim-avatar2d-dialog .a2d-fit button{width:100%}
