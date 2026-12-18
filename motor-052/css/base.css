@@ -524,3 +524,31 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
 .inv-layout-cards .inv-item-meta .inv-item-rarity{color:#453321!important}
 .inv-layout-cards .inv-item-meta .inv-item-rarity::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rarity);border:1px solid #39251499;margin-right:4px}
 .inv-layout-cards .inv-item-worn{background:#264b2e}
+
+/* Avatares ilustrados — sprites locais, sem canvas ou WebGL. */
+.a2d-composition{position:relative;isolation:isolate;width:100%;aspect-ratio:3/4;max-width:100%;container-type:inline-size;overflow:hidden}
+.a2d-composition img{position:absolute;display:block;object-fit:contain;pointer-events:none;user-select:none;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.a2d-body{inset:0;width:100%;height:100%;z-index:1}
+.a2d-layer{z-index:3}
+.a2d-armor{z-index:2;left:34%;top:19%;width:32%;height:30%}
+.a2d-slot-right.a2d-elf,.a2d-slot-right.a2d-shadow{left:10%;top:8%;width:13%;height:49%;transform:rotate(-8deg)}
+.a2d-slot-left.a2d-elf,.a2d-slot-left.a2d-shadow{right:10%;top:8%;width:13%;height:49%;transform:rotate(8deg)}
+.a2d-shield.a2d-slot-left{right:4%;top:39%;width:34%;height:36%}
+.a2d-shield.a2d-slot-right{left:4%;top:39%;width:34%;height:36%}
+.grim-avatar2d-dialog .a2d-stage{min-height:0;display:grid;place-items:center;background-position:center;background-size:cover}
+.grim-avatar2d-dialog .a2d-stage .a2d-composition{width:min(100%,360px);max-height:58dvh}
+.grim-gear-dialog .gear-stage .a2d-composition{width:100%;max-height:100%}
+.grim-avatar2d-dialog .a2d-choice{display:flex;gap:6px;flex-wrap:wrap}
+.grim-avatar2d-dialog .a2d-choice button{flex:1}
+.grim-avatar2d-dialog .a2d-choice button[aria-pressed=true]{background:linear-gradient(#496c42,#203e2a)!important;border-color:#ecd08c!important;color:#fff4d2!important;box-shadow:inset 0 0 10px #d5b45b35!important}
+.grim-avatar2d-dialog .a2d-mode-badge{font:600 12px/1.3 system-ui,sans-serif;color:#d4e5bb}
+.grim-gear-dialog .gear-mode-switch{font-size:clamp(10px,2.7vw,12px);padding:5px 3px}
+/* Reference pose: the hands are at 20% and 80% of the shared art board. */
+.a2d-armor{left:33%;top:15.5%;width:34%;height:29%;object-fit:fill!important}
+.a2d-slot-right.a2d-elf,.a2d-slot-right.a2d-shadow{left:12%;top:12%;width:16%;height:44%;transform-origin:50% 86%;transform:rotate(-16deg)}
+.a2d-slot-left.a2d-elf,.a2d-slot-left.a2d-shadow{right:12%;top:12%;width:16%;height:44%;transform-origin:50% 86%;transform:rotate(16deg)}
+.a2d-shield.a2d-slot-left{right:1%;top:39%;width:36%;height:36%}
+.a2d-shield.a2d-slot-right{left:1%;top:39%;width:36%;height:36%}
+.grim-avatar2d-dialog .a2d-stage .a2d-composition{width:min(100%,360px,43.5dvh);max-height:none}
+.a2d-slot-right.a2d-elf,.a2d-slot-right.a2d-shadow{left:13.6%;top:13.4%}
+.a2d-slot-left.a2d-elf,.a2d-slot-left.a2d-shadow{right:13.6%;top:13.4%}
