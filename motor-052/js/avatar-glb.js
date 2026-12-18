@@ -62,14 +62,116 @@ function geometry(p,world,fit=null,expanded=true){
 }
 function shader(gl,type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const msg=gl.getShaderInfoLog(s);gl.deleteShader(s);fail(msg||'Shader GLB indisponível.');}return s;}
 function image(im){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(new Blob([im.bytes],{type:im.mime})),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);if(img.width>4096||img.height>4096)reject(Error('Textura demasiado grande; máximo 4096 px.'));else resolve(img);};img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Não foi possível ler uma textura incorporada.'));};img.src=url;});}
+/* Rigid hand attachments. Equipment comes from the existing inventory layout.
+   Geometry is original, lightweight and deliberately generic; the imported GLB is never mutated. */
+const handName=(n,side)=>{const s=String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');return side==='right'?/^(?:mixamorig)?(?:righthand|handright|handr|rhand|wrist_r|wristr|rightwrist)$/.test(s):/^(?:mixamorig)?(?:lefthand|handleft|handl|lhand|wristl|leftwrist)$/.test(s);};
+function handIndex(model,anchors,side){
+ const v=anchors?.[side];if(Number.isInteger(v)&&v>=0&&model.nodes[v])return v;
+ return model.nodes.findIndex(n=>handName(n.name,side));
+}
+function gearShape(item){
+ const name=String(item?.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),type=String(item?.type||'').toLowerCase();
+ if(type==='escudo'||/\b(escudo|broquel|shield)\b/.test(name))return 'shield';
+ if(/\b(arco|besta|bow|crossbow|lanca|spear|alabarda|halberd|montante|espada[oã]o|greatsword)\b/.test(name))return null;
+ if(/\b(adaga|dagger|punhal|faca)\b/.test(name))return 'dagger';
+ if(/\b(espada|sabre|katana|rapieira|sword|florete)\b/.test(name))return 'sword';
+ if(/\b(machado|axe)\b/.test(name))return 'axe';
+ if(/\b(cajado|staff|varinha|wand|bordao)\b/.test(name))return 'staff';
+ if(/\b(maca|martelo|clava|mace|hammer|club)\b/.test(name))return 'mace';
+ return null;
+}
+function equipmentPlan(model,character,anchors={}){
+ const layout=window.GrimorioEquipment?.layout(character);if(!layout)return {visible:[],missing:[],other:0};
+ const visible=[],missing=[],seen=new Set();let other=0;
+ for(const [side,index] of Object.entries(layout.slots)){
+  if(seen.has(index))continue;seen.add(index);const item=character?.items?.[index];if(!item)continue;
+  if(side!=='right'&&side!=='left'){other++;continue;}
+  const actualSide=layout.assignments.get(index)==='both'?'right':side;
+  const shape=gearShape(item),node=handIndex(model,anchors,actualSide);
+  if(!shape||node<0){missing.push({name:String(item.name||'Artigo'),reason:!shape?'sem modelo visual compatível':'sem ponto de ligação'});continue;}
+  visible.push({name:String(item.name||'Artigo'),side:actualSide,node,shape,twoHand:layout.assignments.get(index)==='both'});
+ }
+ return {visible,missing,other};
+}
+function equipmentText(plan,compact=false){
+ if(!plan)return 'Equipamento 3D disponível nos avatares GLB com pontos de ligação.';
+ if(compact){const hidden=plan.missing.length+plan.other;return (plan.visible.length?plan.visible.length+' equipamento(s) 3D visível(is)':'Sem equipamento de mão visível')+(hidden?' · '+hidden+' sem modelo 3D':'')+'.';}
+ const shown=plan.visible.map(v=>v.name+(v.twoHand?' (uma mão na pré-visualização)':''));
+ const parts=[shown.length?'Visível: '+shown.join(' · ')+' (modelos genéricos).':'Nenhum equipamento de mão visível.'];
+ if(plan.missing.length)parts.push(plan.missing.map(v=>v.name+' — '+v.reason).join(' · ')+'.');
+ if(plan.other)parts.push(plan.other+' peça(s) de outras posições ainda sem modelo 3D.');
+ return parts.join(' ');
+}
+const sub3=(a,b)=>a.map((v,i)=>v-b[i]),cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot3=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const gearMeshes=new Map();
+function gearMesh(shape){
+ if(gearMeshes.has(shape))return gearMeshes.get(shape);
+ const a=[],metal=[.76,.81,.82],edge=[.92,.94,.89],dark=[.33,.39,.42],brass=[.77,.55,.24],leather=[.26,.14,.075],wood=[.45,.26,.12];
+ const tri=(p,q,r,c)=>{const n=norm(cross3(sub3(q,p),sub3(r,p)));for(const v of [p,q,r])a.push(...v,...n,0,0,...c,1);};
+ const quad=(p,q,r,s,c)=>{tri(p,q,r,c);tri(p,r,s,c);};
+ function box(x,y,z,w,h,d,c){const v=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(p=>[x+p[0]*w/2,y+p[1]*h/2,z+p[2]*d/2]);for(const f of [[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]])quad(...f.map(i=>v[i]),c);}
+ function cylinder(y0,y1,r0,r1,c,n=12){for(let i=0;i<n;i++){const t=2*Math.PI*i/n,u=2*Math.PI*(i+1)/n,p=[r0*Math.cos(t),y0,r0*Math.sin(t)],q=[r0*Math.cos(u),y0,r0*Math.sin(u)],r=[r1*Math.cos(u),y1,r1*Math.sin(u)],s=[r1*Math.cos(t),y1,r1*Math.sin(t)];quad(p,s,r,q,c);tri([0,y0,0],p,q,c);tri([0,y1,0],r,s,c);}}
+ function prism(poly,depth,front,trim){if(poly.reduce((s,v,i)=>{const q=poly[(i+1)%poly.length];return s+v[0]*q[1]-q[0]*v[1];},0)<0)poly=poly.slice().reverse();const p=poly.map(([x,y])=>[x,y,depth/2]),q=poly.map(([x,y])=>[x,y,-depth/2]);const center=[poly.reduce((s,v)=>s+v[0],0)/poly.length,poly.reduce((s,v)=>s+v[1],0)/poly.length];for(let i=0;i<p.length;i++){let j=(i+1)%p.length;tri([...center,depth/2],p[i],p[j],front);tri([...center,-depth/2],q[j],q[i],front);quad(p[i],q[i],q[j],p[j],trim);}}
+ if(shape==='shield'){
+  const outline=[[-.24,.26],[-.13,.32],[.13,.32],[.24,.26],[.22,-.14],[0,-.36],[-.22,-.14]];
+  prism(outline,.05,brass,dark);prism(outline.map(([x,y])=>[x*.88,y*.88]),.09,[.20,.31,.24],metal);
+  box(0,.01,.054,.035,.43,.018,brass);box(0,.045,.054,.26,.035,.018,brass);
+  prism([[-.055,0],[0,.065],[.055,0],[0,-.065]],.13,metal,brass);
+ }else if(shape==='sword'||shape==='dagger'){
+  const end=shape==='dagger'?.42:.89,w=shape==='dagger'?.055:.067;
+  cylinder(-.11,.095,.025,.025,leather);for(let y=-.09;y<.09;y+=.033)cylinder(y,y+.009,.028,.028,brass,10);
+  cylinder(-.15,-.11,.035,.027,brass);box(0,.106,0,.24,.035,.048,brass);
+  // Four bevelled faces of the blade and tapered point.
+  const rings=[[[ -w,.13,0],[0,.13,.024],[w,.13,0],[0,.13,-.024]],[[ -w*.76,end-.13,0],[0,end-.13,.015],[w*.76,end-.13,0],[0,end-.13,-.015]]];
+  for(let i=0;i<4;i++){const j=(i+1)%4;quad(rings[0][i],rings[0][j],rings[1][j],rings[1][i],i%2?edge:metal);tri(rings[1][i],rings[1][j],[0,end,0],i%2?edge:metal);}
+ }else if(shape==='staff'){
+  cylinder(-.48,.67,.029,.035,wood);for(const y of [-.47,-.12,.11,.62])cylinder(y,y+.037,.04,.04,brass);
+  cylinder(.67,.77,.048,.067,brass);cylinder(.77,.91,.067,0,[.40,.73,.77],8);
+ }else if(shape==='axe'){
+  cylinder(-.21,.48,.029,.023,wood);cylinder(.40,.48,.036,.036,brass);
+  prism([[-.012,.47],[.10,.55],[.23,.54],[.26,.43],[.19,.25],[.08,.32],[-.012,.36]],.052,metal,dark);
+  prism([[-.042,.45],[-.10,.48],[-.10,.35],[-.042,.36]],.045,dark,metal);
+ }else if(shape==='mace'){
+  cylinder(-.18,.42,.029,.024,wood);cylinder(-.2,-.16,.038,.038,brass);cylinder(.34,.58,.087,.087,dark,10);
+  for(let i=0;i<6;i++){const t=i*Math.PI/3;box(.07*Math.cos(t),.46,.07*Math.sin(t),.065,.24,.065,metal);}
+  cylinder(.58,.65,.075,.015,brass);
+ }
+ const mesh=new Float32Array(a);gearMeshes.set(shape,mesh);return mesh;
+}
+// Establish the display axes using the relaxed first animation pose (or rest pose).
+// The delta between current and reference node bases then carries the object with the hand.
+function gearBinding(model,entry){
+ const ref=pose(model,model.animations.length?0:-1,0)[entry.node],basis=[norm(Array.from(ref.slice(0,3))),norm(Array.from(ref.slice(4,7))),norm(Array.from(ref.slice(8,11)))];
+ const sign=entry.side==='right'?-1:1;
+ const front=[0,0,1],up=[0,1,0];
+ const y=entry.shape==='shield'?up:entry.shape==='staff'?norm([sign*.16,.98,.12]):norm([sign*.72,.60,.34]);
+ const x=norm(cross3(y,front)),z=norm(cross3(x,y));
+ const local=v=>basis.map(b=>dot3(v,b));
+ const node=model.nodes[entry.node],finger=node.children?.map(i=>model.nodes[i]).find(n=>/middle.?0?1|middle1/i.test(n.name));
+ const length=finger?Math.hypot(...finger.t)*model.fit.scale:.145;
+ const center=[0,Math.max(.035,Math.min(.10,length*.62)),.026]; // from wrist into palm (normalised size)
+ const delta=entry.shape==='shield'?local([sign*.018,.065,.115]):local([0,0,.022]);
+ return {...entry,axes:[local(x),local(y),local(z)],center:center.map((v,i)=>v+delta[i]),mesh:gearMesh(entry.shape)};
+}
+function attachmentGeometry(binding,model,world){
+ const m=world[binding.node];if(!m)return new Float32Array(0);
+ const bases=[norm(Array.from(m.slice(0,3))),norm(Array.from(m.slice(4,7))),norm(Array.from(m.slice(8,11)))];
+ const direction=v=>[0,1,2].map(q=>bases.reduce((s,b,i)=>s+b[q]*v[i],0));
+ const origin=Array.from(m.slice(12,15),(v,q)=>(v-model.fit.center[q])*model.fit.scale+(q===1?.062:0));
+ const off=direction(binding.center),axes=binding.axes.map(direction),out=new Float32Array(binding.mesh.length);
+ const turn=v=>[0,1,2].map(q=>axes.reduce((s,b,i)=>s+b[q]*v[i],0));
+ for(let k=0;k<out.length;k+=12){const p=turn(binding.mesh.subarray(k,k+3)),n=norm(turn(binding.mesh.subarray(k+3,k+6)));out.set(p.map((v,q)=>v+origin[q]+off[q]),k);out.set(n,k+3);out.set(binding.mesh.subarray(k+6,k+12),k+6);}
+ return out;
+}
+
 async function create(canvas,model,options={}){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)fail('A importação GLB necessita de WebGL.');
  const vs=shader(gl,gl.VERTEX_SHADER,'attribute vec3 p; attribute vec3 n; attribute vec2 uv; attribute vec4 col; uniform float yaw,pitch,dist,aspect; varying vec2 vUV; varying vec3 vNorm; varying vec4 vCol; void main(){float c=cos(yaw),s=sin(yaw),cp=cos(pitch),sp=sin(pitch);float x=c*p.x-s*p.z;float z=s*p.x+c*p.z;float y=cp*(p.y-1.10)-sp*z;float depth=dist-(sp*(p.y-1.10)+cp*z);gl_Position=vec4(2.4*x/aspect,2.4*y,1.02020202*depth-.20202020,depth);vUV=uv;vNorm=n;vCol=col;}');
  const fs=shader(gl,gl.FRAGMENT_SHADER,'precision mediump float; varying vec2 vUV; varying vec3 vNorm; varying vec4 vCol; uniform sampler2D tex; uniform vec4 base; uniform float useTex,unlit,alphaMode,cutoff; void main(){vec4 c=base*vCol; if(useTex>0.5)c*=texture2D(tex,vUV); if(alphaMode>0.5&&alphaMode<1.5&&c.a<cutoff)discard; if(alphaMode<1.5)c.a=1.0; vec3 n=normalize(vNorm);float light=0.48+0.55*max(0.0,dot(n,normalize(vec3(-0.65,0.95,1.0))))+0.18*max(0.0,dot(n,normalize(vec3(0.65,0.1,-0.6))));gl_FragColor=vec4(c.rgb*mix(light,1.0,unlit),c.a);}');
  const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(program,gl.LINK_STATUS))fail('Não foi possível ligar o programa GLB.');
  const u=Object.fromEntries(['yaw','pitch','dist','aspect','tex','base','useTex','unlit','alphaMode','cutoff'].map(k=>[k,gl.getUniformLocation(program,k)])),at=Object.fromEntries(['p','n','uv','col'].map(k=>[k,gl.getAttribLocation(program,k)]));
- const ext=gl.getExtension('OES_element_index_uint'),textures=new Map(),resources=[];let disposed=false;
- function cleanup(){for(const b of resources){gl.deleteBuffer(b.vbo);gl.deleteBuffer(b.ibo);}for(const t of textures.values())gl.deleteTexture(t);gl.deleteProgram(program);}
+ const ext=gl.getExtension('OES_element_index_uint'),textures=new Map(),resources=[];let disposed=false,attachmentRows=[],currentPlan=null;
+ function cleanup(){for(const r of attachmentRows)gl.deleteBuffer(r.vbo);attachmentRows=[];for(const b of resources){gl.deleteBuffer(b.vbo);gl.deleteBuffer(b.ibo);}for(const t of textures.values())gl.deleteTexture(t);gl.deleteProgram(program);}
  function buffers(p,staticData=null){const max=p.pos.length/3,wide=max>65535;if(wide&&!ext)fail('Esta malha necessita de índices de 32 bits.');const vbo=gl.createBuffer(),ibo=gl.createBuffer();const row={p,vbo,ibo,count:p.idx.length,type:wide?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,staticData};resources.push(row);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,wide?new Uint32Array(p.idx):new Uint16Array(p.idx),gl.STATIC_DRAW);return row;}
  try{
  const white=gl.createTexture();textures.set(-1,white);gl.bindTexture(gl.TEXTURE_2D,white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -85,13 +187,16 @@ async function create(canvas,model,options={}){
  function schedule(){if(!disposed&&!suspended&&!frame)frame=requestAnimationFrame(loop);}
  function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(1,Math.min(1100,Math.round(r.width*d))),h=Math.max(1,Math.min(1100,Math.round(r.height*d)));if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;dirty=true;}schedule();}
  function bindRow(row,world){gl.bindBuffer(gl.ARRAY_BUFFER,row.vbo);if(meshDirty||!row.uploaded){gl.bufferData(gl.ARRAY_BUFFER,row.staticData||geometry(row.p,world,model.fit,false),row.staticData?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);row.uploaded=true;}for(const [name,size,off] of [['p',3,0],['n',3,12],['uv',2,24],['col',4,32]]){gl.enableVertexAttribArray(at[name]);gl.vertexAttribPointer(at[name],size,gl.FLOAT,false,48,off);}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,row.ibo);const m=row.p.material,tx=textures.get(m.source);gl.bindTexture(gl.TEXTURE_2D,tx||textures.get(-1));gl.uniform1f(u.useTex,tx?1:0);gl.uniform4fv(u.base,m.base);gl.uniform1f(u.unlit,m.unlit?1:0);gl.uniform1f(u.alphaMode,m.alpha==='BLEND'?2:m.alpha==='MASK'?1:0);gl.uniform1f(u.cutoff,m.cutoff??.5);gl.drawElements(gl.TRIANGLES,row.count,row.type,0);}
- function loop(now){frame=0;if(disposed||suspended)return;const moving=state.motion&&model.animations.length;if(last&&now-last<32&&(moving||state.orbit)){schedule();return;}try{const dt=last?Math.min(.10,(now-last)/1000):0;last=now;if(moving){time+=dt;dirty=meshDirty=true;}if(state.orbit){state.yaw=(state.yaw+dt*.32)%(Math.PI*2);dirty=true;}if(dirty){gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(program);gl.uniform1f(u.yaw,state.yaw);gl.uniform1f(u.pitch,state.pitch);gl.uniform1f(u.dist,state.distance);gl.uniform1f(u.aspect,canvas.width/canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const world=meshDirty?pose(model,state.motion?state.clip:-1,time):null;gl.disable(gl.BLEND);gl.depthMask(true);if(state.pedestal)bindRow(floor,world);for(const row of resources)if(row!==floor&&row.p.material.alpha!=='BLEND')bindRow(row,world);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(const row of resources)if(row!==floor&&row.p.material.alpha==='BLEND')bindRow(row,world);gl.depthMask(true);gl.disable(gl.BLEND);dirty=meshDirty=false;}if(moving||state.orbit)schedule();else last=0;}catch(e){suspended=true;options.onError?.(e);}}
+ function setEquipment(character,anchors){for(const r of attachmentRows)gl.deleteBuffer(r.vbo);attachmentRows=[];currentPlan=equipmentPlan(model,character,anchors);for(const entry of currentPlan.visible){const binding=gearBinding(model,entry);attachmentRows.push({binding,vbo:gl.createBuffer(),count:binding.mesh.length/12});}dirty=meshDirty=true;schedule();return currentPlan;}
+ function drawAttachments(world){for(const row of attachmentRows){gl.bindBuffer(gl.ARRAY_BUFFER,row.vbo);if(meshDirty||!row.uploaded){gl.bufferData(gl.ARRAY_BUFFER,attachmentGeometry(row.binding,model,world),gl.DYNAMIC_DRAW);row.uploaded=true;}for(const [name,size,off] of [['p',3,0],['n',3,12],['uv',2,24],['col',4,32]]){gl.enableVertexAttribArray(at[name]);gl.vertexAttribPointer(at[name],size,gl.FLOAT,false,48,off);}gl.bindTexture(gl.TEXTURE_2D,textures.get(-1));gl.uniform1f(u.useTex,0);gl.uniform4fv(u.base,[1,1,1,1]);gl.uniform1f(u.unlit,0);gl.uniform1f(u.alphaMode,0);gl.uniform1f(u.cutoff,.5);gl.drawArrays(gl.TRIANGLES,0,row.count);}}
+ setEquipment(options.character,options.anchors);
+ function loop(now){frame=0;if(disposed||suspended)return;const moving=state.motion&&model.animations.length;if(last&&now-last<32&&(moving||state.orbit)){schedule();return;}try{const dt=last?Math.min(.10,(now-last)/1000):0;last=now;if(moving){time+=dt;dirty=meshDirty=true;}if(state.orbit){state.yaw=(state.yaw+dt*.32)%(Math.PI*2);dirty=true;}if(dirty){gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(program);gl.uniform1f(u.yaw,state.yaw);gl.uniform1f(u.pitch,state.pitch);gl.uniform1f(u.dist,state.distance);gl.uniform1f(u.aspect,canvas.width/canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const world=meshDirty?pose(model,state.motion||options.freezeClip?state.clip:-1,time):null;gl.disable(gl.BLEND);gl.depthMask(true);if(state.pedestal)bindRow(floor,world);for(const row of resources)if(row!==floor&&row.p.material.alpha!=='BLEND')bindRow(row,world);drawAttachments(world);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(const row of resources)if(row!==floor&&row.p.material.alpha==='BLEND')bindRow(row,world);gl.depthMask(true);gl.disable(gl.BLEND);dirty=meshDirty=false;}if(moving||state.orbit)schedule();else last=0;}catch(e){suspended=true;options.onError?.(e);}}
  let observer=null;if(typeof ResizeObserver==='function'){observer=new ResizeObserver(resize);observer.observe(canvas);}else window.addEventListener('resize',resize);
  function visibility(){suspended=document.hidden;if(suspended){cancelAnimationFrame(frame);frame=0;last=0;}else{dirty=true;resize();}}
  function lost(e){e.preventDefault();suspended=true;cancelAnimationFrame(frame);frame=0;options.onError?.(Error('O contexto gráfico foi interrompido.'));}
  document.addEventListener('visibilitychange',visibility);canvas.addEventListener('webglcontextlost',lost);resize();
- return {kind:'GLB',clips:model.animations.map(a=>a.name),setClip(i){state.clip=clamp(Number(i)||0,0,Math.max(0,model.animations.length-1));time=0;dirty=meshDirty=true;schedule();},setMotion(v){state.motion=!!v;time=0;dirty=meshDirty=true;schedule();},setPedestal(v){state.pedestal=!!v;dirty=true;schedule();},setOrbit(v){state.orbit=!!v;dirty=true;schedule();},rotate(x,y=0){state.yaw=(state.yaw+x)%(Math.PI*2);state.pitch=clamp(state.pitch+y,-.42,.65);dirty=true;schedule();},zoom(f){state.distance=clamp(state.distance*f,3.8,7.5);dirty=true;schedule();},reset(){state.yaw=-.34;state.pitch=.10;state.distance=5;dirty=true;schedule();},dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);observer?.disconnect();if(!observer)window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('webglcontextlost',lost);cleanup();}};
+ return {kind:'GLB',setEquipment,getEquipment:()=>currentPlan,clips:model.animations.map(a=>a.name),setClip(i){state.clip=clamp(Number(i)||0,0,Math.max(0,model.animations.length-1));time=0;dirty=meshDirty=true;schedule();},setMotion(v){state.motion=!!v;time=0;dirty=meshDirty=true;schedule();},setPedestal(v){state.pedestal=!!v;dirty=true;schedule();},setOrbit(v){state.orbit=!!v;dirty=true;schedule();},rotate(x,y=0){state.yaw=(state.yaw+x)%(Math.PI*2);state.pitch=clamp(state.pitch+y,-.42,.65);dirty=true;schedule();},zoom(f){state.distance=clamp(state.distance*f,3.8,7.5);dirty=true;schedule();},reset(){state.yaw=-.34;state.pitch=.10;state.distance=5;dirty=true;schedule();},dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);observer?.disconnect();if(!observer)window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('webglcontextlost',lost);cleanup();}};
  }catch(e){cleanup();throw e;}
 }
-window.GrimorioGLB=Object.freeze({LIMIT,parse,decode,encode,pose,geometry,create});
+window.GrimorioGLB=Object.freeze({LIMIT,parse,decode,encode,pose,geometry,create,equipmentPlan,equipmentText,gearBinding,attachmentGeometry,handIndex});
 })();
