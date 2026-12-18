@@ -552,3 +552,15 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
 .grim-avatar2d-dialog .a2d-stage .a2d-composition{width:min(100%,360px,43.5dvh);max-height:none}
 .a2d-slot-right.a2d-elf,.a2d-slot-right.a2d-shadow{left:13.6%;top:13.4%}
 .a2d-slot-left.a2d-elf,.a2d-slot-left.a2d-shadow{right:13.6%;top:13.4%}
+
+/* Avatares Ilustrados II: hand/weapon occlusion and fitted outfit variants. */
+.a2d-body.a2d-hide-right{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 59%,27% 59%,27% 45.1%,0 45.1%)}
+.a2d-body.a2d-hide-left{clip-path:polygon(0 0,100% 0,100% 45.1%,73% 45.1%,73% 59%,100% 59%,100% 100%,0 100%)}
+.a2d-body.a2d-hide-right.a2d-hide-left{clip-path:polygon(0 0,100% 0,100% 45.1%,73% 45.1%,73% 59%,100% 59%,100% 100%,0 100%,0 59%,27% 59%,27% 45.1%,0 45.1%)}
+.a2d-slot-right.a2d-elf,.a2d-slot-right.a2d-shadow{left:12.4%;top:10.9%;width:16%;height:44%;transform-origin:50% 86%;transform:rotate(-164deg)}
+.a2d-slot-left.a2d-elf,.a2d-slot-left.a2d-shadow{right:12.4%;top:10.9%;width:16%;height:44%;transform-origin:50% 86%;transform:rotate(164deg)}
+.a2d-grip{z-index:4;top:44.2%;width:7.7%;height:6.45%}
+.a2d-grip-right{left:17.4%;transform:scaleY(-1)}
+.a2d-grip-left{right:17.4%;transform:scale(-1,-1)}
+.a2d-shield.a2d-slot-left{right:2.5%;top:40%;width:35%;height:34%}
+.a2d-shield.a2d-slot-right{left:2.5%;top:40%;width:35%;height:34%}
