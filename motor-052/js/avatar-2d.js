@@ -43,14 +43,15 @@ function visual(it,slot){
  return null;
 }
 function actual(c){
- const result=[],unsupported=[];const state=window.GrimorioEquipment?.layout(c);
- if(!state)return {layers:result,unsupported};
+ const result=[],unsupported=[];let underwearName="";const state=window.GrimorioEquipment?.layout(c);
+ if(!state)return {layers:result,unsupported,underwearName};
  for(const [index,slot] of state.assignments){
   const it=c.items[index],v=visual(it,slot);
+  if(slot==='underwear'&&it.specialItem==='vyne-underwear'){underwearName=it.name;continue;} // Under a costume; no separate illustrated layer yet.
   if(v&&!(v.id==='armor'&&v.generic&&profile(c)!=='elyndar'))result.push({...v,slot,name:it.name});else unsupported.push(it.name||'Objeto sem nome');
  }
  for(const i of state.unplaced)unsupported.push(c.items[i].name||'Objeto sem nome');
- return {layers:result,unsupported};
+ return {layers:result,unsupported,underwearName};
 }
 function src(file){return ROOT+file;}
 function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
@@ -74,7 +75,7 @@ function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
  for(const slot of held){const grip=el('img','a2d-grip a2d-grip-'+slot);grip.src=src('grip.webp');grip.alt='';grip.draggable=false;grip.decoding='async';grip.dataset.hand=slot;group.append(grip);}
  group.setAttribute('aria-label',(c.name||'Personagem')+' · '+(outfit==='swim'?'Fato de banho':'Traje de bardo')+(names.length?' · '+names.join(', '):''));
  stage.replaceChildren(group);
- return {text: (names.length?'Visível: '+names.join(' · '):'Sem equipamento visual aplicado.')+(info.unsupported.length?' · Sem imagem 2D: '+info.unsupported.join(', '):''), count:names.length};
+ return {text: (names.length?'Visível: '+names.join(' · '):'Sem equipamento visual aplicado.')+(info.underwearName?' · '+info.underwearName+' (sob o traje)':'')+(info.unsupported.length?' · Sem imagem 2D: '+info.unsupported.join(', '):''), count:names.length};
 }
 
 function mount(stage,c,{outfit=pref(c).outfit,demo=null}={}){
@@ -103,7 +104,7 @@ function mount(stage,c,{outfit=pref(c).outfit,demo=null}={}){
   names.push((a.name||asset.name)+(a.generic?' (visual genérico)':''));group.append(img);
  }
  const label=outfits(c).find(x=>x[0]===outfit)[1];group.setAttribute('aria-label',(c.name||'Personagem')+' · '+label+(names.length?' · '+names.join(', '):''));stage.replaceChildren(group);
- return {text:(names.length?'Visível: '+names.join(' · '):'Sem equipamento visual aplicado.')+(info.unsupported.length?' · Sem imagem 2D: '+info.unsupported.join(', '):''),count:names.length};
+ return {text:(names.length?'Visível: '+names.join(' · '):'Sem equipamento visual aplicado.')+(info.underwearName?' · '+info.underwearName+' (sob o traje)':'')+(info.unsupported.length?' · Sem imagem 2D: '+info.unsupported.join(', '):''),count:names.length};
 }
 
 let active=null;

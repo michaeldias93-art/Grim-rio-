@@ -15,15 +15,17 @@ const SLOTS=[
  {id:'ring1',label:'Anel 1',icon:11,side:'right'},
  {id:'ring2',label:'Anel 2',icon:11,side:'right'},
  {id:'bag',label:'Bolsa',icon:12,side:'right'},
- {id:'left',label:'Mão esquerda',icon:9,side:'right'}
+ {id:'left',label:'Mão esquerda',icon:9,side:'right'},
+ {id:'underwear',label:'Roupa interior',icon:3,side:'extra'}
 ];
 const byId=Object.fromEntries(SLOTS.map(s=>[s.id,s]));
-const KINDS=[['auto','Automática (nome e categoria)'],['none','Sem posição / artigo normal'],['head','Cabeça'],['shoulders','Ombros'],['body','Tronco / armadura'],['back','Costas / capa'],['gloves','Luvas'],['waist','Cintura'],['legs','Pernas'],['feet','Pés'],['weapon','Arma de uma mão (qualquer mão)'],['right','Mão direita'],['left','Mão esquerda / escudo'],['both','Arma de duas mãos'],['neck','Pescoço / amuleto'],['ring','Anel (qualquer dedo disponível)'],['ring1','Anel 1'],['ring2','Anel 2'],['bag','Bolsa / mochila']];
+const KINDS=[['auto','Automática (nome e categoria)'],['none','Sem posição / artigo normal'],['head','Cabeça'],['shoulders','Ombros'],['body','Tronco / armadura'],['back','Costas / capa'],['gloves','Luvas'],['waist','Cintura'],['legs','Pernas'],['underwear','Roupa interior'],['feet','Pés'],['weapon','Arma de uma mão (qualquer mão)'],['right','Mão direita'],['left','Mão esquerda / escudo'],['both','Arma de duas mãos'],['neck','Pescoço / amuleto'],['ring','Anel (qualquer dedo disponível)'],['ring1','Anel 1'],['ring2','Anel 2'],['bag','Bolsa / mochila']];
 const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const kindSet=new Set(KINDS.map(k=>k[0]));
 const eqKey='gearSlot',kindKey='gearKind', locks=new WeakSet();
 function kind(it){
  const k=it?.[kindKey];
+ if(it?.specialItem==='vyne-underwear'||it?.gearCatalogId==='exclusive-vyne-underwear-v1')return 'underwear';
  if(kindSet.has(k)&&k!=='auto')return k;
  const n=normal(it?.name),t=normal(it?.type);
  if(['pocao','pergaminho','material'].includes(t))return 'none';
@@ -35,6 +37,7 @@ function kind(it){
  if(/\b(ombreira|ombreiras|pauldron|pauldrons)\b/.test(n))return 'shoulders';
  if(/\b(luva|luvas|manopla|manoplas|bracelete|braceletes|gauntlets)\b/.test(n))return 'gloves';
  if(/\b(cinto|cintura|belt)\b/.test(n))return 'waist';
+ if(/\b(cuecas|cueca|roupa interior|boxers)\b/.test(n))return 'underwear';
  if(/\b(calcas|perneira|perneiras|grevas|greaves)\b/.test(n))return 'legs';
  if(/\b(bota|botas|sapato|sapatos|sandalia|sandalias|boots)\b/.test(n))return 'feet';
  if(/\b(capa|manto|cloak)\b/.test(n))return 'back';
@@ -46,6 +49,8 @@ function kind(it){
  return 'none';
 }
 function allowed(it){const k=kind(it);return k==='weapon'?['right','left']:k==='both'?['right','left']:k==='ring'?['ring1','ring2']:byId[k]?[k]:[];}
+function canUse(c,it){if(it?.exclusiveCharacterId)return !!c&&c.id===it.exclusiveCharacterId;if(it?.specialItem==='vyne-underwear'||it?.gearCatalogId==='exclusive-vyne-underwear-v1')return false;return true;}
+function exclusiveMessage(it){return 'Peça exclusiva de '+(it?.exclusiveCharacterName||'Vyne')+'.';}
 function active(it){return !!it?.equipped&&Number(it.qty)>0;}
 function layout(c){
  const slots={}, assignments=new Map(),unplaced=[];
@@ -53,7 +58,7 @@ function layout(c){
  const entries=items.map((it,i)=>({it,i})).filter(({it})=>active(it));
  // Explicit previously saved positions take precedence. Legacy equipped items are never changed here.
  const place=({it,i},requested)=>{
-  const choices=allowed(it);if(!choices.length)return false;
+  const choices=allowed(it);if(!choices.length||!canUse(c,it))return false;
   if(kind(it)==='both'){if(slots.right!==undefined||slots.left!==undefined)return false;slots.right=slots.left=i;assignments.set(i,'both');return true;}
   const slot=requested&&choices.includes(requested)?requested:choices.find(s=>slots[s]===undefined);
   if(!slot||slots[slot]!==undefined)return false;slots[slot]=i;assignments.set(i,slot);return true;
@@ -72,6 +77,7 @@ function iconIndex(it,slot){const k=kind(it),n=normal(it?.name);if(k==='both'&&/
 function icon(it,slot){
  const p=el('span','gear-icon'+(it?'':' gear-icon-empty'));p.setAttribute('aria-hidden','true');
  if(it&&picture(it.image)){const im=el('img');im.src=it.image;im.alt='';im.loading='lazy';p.append(im);}
+ else if(slot==='underwear'){p.className+=' gear-underwear-icon';p.textContent='🩲';}
  else {const v=it?iconIndex(it,slot):byId[slot]?.icon??12;p.style.backgroundPosition=(v%4*100/3)+'% '+(Math.floor(v/4)*100/3)+'%';}
  return p;
 }
@@ -80,6 +86,7 @@ function result(ok,message){return {ok,message};}
 async function change(c,index,slot,unequip=false,ask=msg=>confirm(msg)){
  if(!c||!Array.isArray(c.items)||locks.has(c))return result(false,'Aguarda pela gravação em curso.');
  const it=c.items[index];if(!it)return result(false,'O artigo já não está no inventário.');
+ if(!unequip&&!canUse(c,it))return result(false,exclusiveMessage(it));
  if(!unequip&&!(Number(it.qty)>0))return result(false,'Este artigo não tem unidades disponíveis.');
  const state=layout(c),choices=allowed(it);
  if(!unequip&&slot&&!choices.includes(slot))return result(false,'O artigo não é compatível com esta posição.');
@@ -120,14 +127,14 @@ function open(c){
   const a=document.querySelector('.grim-avatar-dialog[open]');if(a)a.addEventListener('close',()=>{if(!closed){mode=twoD?.supported(c)?twoD.pref(c).mode:'3d';startPreview();}},{once:true});else startPreview();
  },'gear-btn gear-appearance');previewBtn.setAttribute('aria-label','Ver aparência de '+(c.name||'personagem'));
  stage.setAttribute('role','button');stage.setAttribute('aria-label','Ver aparência e trajes');stage.tabIndex=0;stage.onclick=()=>previewBtn.onclick();stage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();previewBtn.onclick();}};
- const modelNote=el('small','gear-model-note','');centre.append(stage,previewBtn);if(modeSwitch)centre.append(modeSwitch);centre.append(modelNote);
+ const modelNote=el('small','gear-model-note',''),underwear=el('div','gear-underwear-slot');centre.append(stage,previewBtn);if(modeSwitch)centre.append(modeSwitch);centre.append(modelNote);
  board.append(l,centre,r);
  const action=el('div','gear-action'), metrics=el('div','gear-metrics'),stats=el('div','gear-stats'),selectedTitle=el('h3','','Escolhe uma posição'),search=el('input','gear-search');search.type='search';search.placeholder='Pesquisar equipamento…';search.setAttribute('aria-label','Pesquisar equipamento compatível');
  const carry=el('div','gear-capacity');
  const results=el('div','gear-results'),extras=el('details','gear-extras'),msg=el('p','gear-message');msg.setAttribute('role','status');
  const inventory=btn('Abrir inventário',()=>{if(working)return;d.close();go('Inventário');window.scrollTo(0,0);},'gear-btn gear-inventory');
  const hint=el('p','gear-hint','Toca num espaço para escolher ou retirar um artigo.');
- action.append(metrics,stats,carry,selectedTitle,hint,search,results,extras,inventory,msg);d.append(heading,board,action);
+ action.append(underwear,metrics,stats,carry,selectedTitle,hint,search,results,extras,inventory,msg);d.append(heading,board,action);
  let selected='',working=false,closed=false,viewer=null,previewToken=0;
  function safeCalc(){try{return calc(c);}catch(_){return {};}}
  function disposePreview(){previewToken++;viewer?.dispose();viewer=null;stage.replaceChildren();}
@@ -160,10 +167,10 @@ function open(c){
  async function apply(index,mode){if(working)return;setWorking(true);try{const out=await change(c,index,selected,mode==='remove');msg.textContent=out.message;msg.classList.toggle('gear-error',!out.ok);if(out.ok){render();if(enable3d&&viewer?.setEquipment){const p=window.GrimorioAvatar.preference(c);modelNote.textContent=window.GrimorioGLB.equipmentText(viewer.setEquipment(c,p.anchors),true);}else startPreview();}}finally{setWorking(false);}}
  function choose(s){if(working)return;selected=s;search.value='';msg.textContent='';drawSlots();drawItems();selectedTitle.scrollIntoView?.({block:'nearest',behavior:'instant'});}
  function drawSlots(){
-  const {slots,assignments}=layout(c);l.replaceChildren();r.replaceChildren();
+  const {slots,assignments}=layout(c);l.replaceChildren();r.replaceChildren();underwear.replaceChildren();
   for(const s of SLOTS){const i=slots[s.id],it=i===undefined?null:c.items[i],b=btn('',()=>choose(s.id),'gear-slot'+(it?' gear-filled':''));
    b.dataset.slot=s.id;b.setAttribute('aria-pressed',String(selected===s.id));b.setAttribute('aria-label',s.label+': '+(it?.name||'Vazio'));b.title=s.label+': '+(it?.name||'Vazio');b.disabled=working;
-   b.append(icon(it,s.id),el('span','gear-slot-label',s.label),el('small','gear-slot-value',it?(assignments.get(i)==='both'?'Duas mãos':it.name):'Vazio'));(s.side==='left'?l:r).append(b);
+   b.append(icon(it,s.id),el('span','gear-slot-label',s.label),el('small','gear-slot-value',it?(assignments.get(i)==='both'?'Duas mãos':it.name):'Vazio'));(s.side==='extra'?underwear:s.side==='left'?l:r).append(b);
   }
   metrics.replaceChildren();const count=c.items.filter(active).length;metrics.append(el('span','',count+' equipado'+(count===1?'':'s')),el('span','',c.items.filter(x=>Number(x.qty)>0).length+' tipos de artigo'));
   const v=safeCalc(),x=[];if(Number.isFinite(v.ac))x.push('CA '+v.ac);if(Array.isArray(v.scores)&&Number.isFinite(v.scores[0]))x.push('FOR '+v.scores[0]);stats.textContent=x.join('  ·  ');
@@ -182,7 +189,7 @@ function open(c){
   const state=layout(c);results.replaceChildren();extras.replaceChildren();
   search.hidden=!selected;hint.hidden=!!selected;
   selectedTitle.textContent=selected?byId[selected].label:'Escolhe uma posição';
-  if(selected){const query=normal(search.value.trim()),rows=c.items.map((it,i)=>({it,i})).filter(({it})=>Number(it.qty)>0&&allowed(it).includes(selected)&&normal([it.name,it.type,it.rarity].join(' ')).includes(query));rows.sort((a,b)=>Number(state.slots[selected]===b.i)-Number(state.slots[selected]===a.i));
+  if(selected){const query=normal(search.value.trim()),rows=c.items.map((it,i)=>({it,i})).filter(({it})=>Number(it.qty)>0&&canUse(c,it)&&allowed(it).includes(selected)&&normal([it.name,it.type,it.rarity].join(' ')).includes(query));rows.sort((a,b)=>Number(state.slots[selected]===b.i)-Number(state.slots[selected]===a.i));
    if(!rows.length)results.append(el('p','gear-empty',query?'Nenhum artigo encontrado.':'Nenhum artigo compatível. Podes definir a posição no editor de artigos do inventário.'));
    for(const {i} of rows)results.append(itemRow(i,state));
   }
@@ -196,7 +203,7 @@ function open(c){
  document.body.append(d);d.showModal();render();startPreview();
 }
 function renderApp(){try{render();}catch(e){console.error('Grimório equipamento: ',e);}}
-window.GrimorioEquipment=Object.freeze({slots:SLOTS,kinds:KINDS,kind,allowed,layout,change,toggle,kindOptions,open});
+window.GrimorioEquipment=Object.freeze({slots:SLOTS,kinds:KINDS,kind,allowed,canUse,exclusiveMessage,layout,change,toggle,kindOptions,open});
 const previous=render;
 render=function(){previous();if(!['Ficha','Inventário'].includes(page))return;const c=character();if(!c)return;const b=btn('Equipamento',()=>open(c),'secondary grim-gear-entry');const avatar=app.querySelector('.grim-avatar-entry');if(page==='Ficha'&&avatar)avatar.after(b);else app.prepend(b);};
 render();

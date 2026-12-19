@@ -161,7 +161,7 @@ function multiRequirement(id,s){const req=[[0],[5],[4],[4],[0,1],[1,4],[0,5],[1,
 function calc(c){
 const r=[...races,...modern,...db.races].find(r=>r.id===c.race);
 const cl=[...classes,...db.classes].find(r=>r.id===c.cls);
-const equipped=c.items.filter(i=>i.equipped&&i.qty>0);
+const equipped=c.items.filter(i=>i.equipped&&i.qty>0&&window.GrimorioEquipment?.canUse?.(c,i)!==false);
 const scores=c.base.map((b,i)=>num(b)+num(r?.bonus?.[i])+num(cl?.bonus?.[i])+num(c.origin?.[i])+equipped.reduce((s,it)=>s+num(it.bonus?.[i]),0));
 const mods=scores.map(v=>Math.floor((v-10)/2));
 const prof=2+Math.floor((c.level-1)/4);

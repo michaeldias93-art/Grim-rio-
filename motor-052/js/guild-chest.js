@@ -36,6 +36,7 @@ function record(d,action,c,it,n){d.history.unshift({id:newID(),at:new Date().toI
 async function deposit(characterId,index,n,catId,expected){
  if(busy)return err('Aguarda pela gravação em curso.');const d=clone(read());if(!access(d))return err('O baú está fechado.');const c=actor(characterId),it=c?.items[index];n=Number(n);
  if(!c||!it||(expected&&it!==expected))return err('O artigo já não está disponível.');
+ if(it?.exclusiveCharacterId||it?.specialItem==='vyne-underwear')return err('Esta peça é pessoal e não pode ser depositada no baú.');
  if(!Number.isSafeInteger(n)||n<1||n>available(it))return err('Quantidade indisponível. Desequipa primeiro qualquer unidade equipada que queiras depositar.');
  const cat=category(d,catId||auto(it,d));const incoming=cleaned(it,n),items=c.items.map(x=>x);
  if(qty(it.qty)===n)items.splice(index,1);else items[index]={...it,qty:qty(it.qty)-n};
@@ -45,7 +46,7 @@ async function deposit(characterId,index,n,catId,expected){
 }
 async function withdraw(characterId,id,n){
  if(busy)return err('Aguarda pela gravação em curso.');const d=clone(read());if(!access(d))return err('O baú está fechado.');const c=actor(characterId),index=d.items.findIndex(e=>e.id===id),entry=d.items[index];n=Number(n);
- if(!c||!entry)return err('Artigo ou personagem indisponível.');if(!Number.isSafeInteger(n)||n<1||n>qty(entry.item.qty))return err('Quantidade indisponível.');
+ if(!c||!entry)return err('Artigo ou personagem indisponível.');if(window.GrimorioEquipment?.canUse(c,entry.item)===false)return err(window.GrimorioEquipment.exclusiveMessage(entry.item));if(!Number.isSafeInteger(n)||n<1||n>qty(entry.item.qty))return err('Quantidade indisponível.');
  const next=cleaned(entry.item,n),i=c.items.findIndex(it=>!it.equipped&&equalArticle(it,next)),items=c.items.map(x=>x);
  if(i>=0){const sum=qty(items[i].qty)+n;if(!Number.isSafeInteger(sum))return err('Quantidade demasiado elevada.');next.qty=sum;}
  const check=window.GrimorioCapacity?.checkAddition(c,i,next);if(check&&!check.ok)return err(check.message);if(!check)return err('Motor de capacidade indisponível.');
@@ -86,7 +87,7 @@ function openTransfer(direction,preselect){let data=read();if(!access(data))retu
  const chars=db.characters.filter(member);if(!chars.length){body.append(el('p','','Cria um aventureiro antes de realizar transferências.'));return;}
  const choice=select(chars.map(c=>[c.id,c.name||'Sem nome']),chars.some(c=>c.id===db.selected)?db.selected:chars[0].id),items=el('div','chest-transfer-items');choice.setAttribute('aria-label','Aventureiro');body.append(field(isDeposit?'Mochila de origem':'Mochila de destino',choice),items);
  function draw(){data=read();items.replaceChildren();if(!access(data)){items.append(el('p','','O baú está fechado.'));return;}const c=actor(choice.value);if(!c)return;
-  const list=isDeposit?c.items.map((item,index)=>({id:String(index),item,category:auto(item,data),index})).filter(x=>available(x.item)>0):data.items;
+  const list=isDeposit?c.items.map((item,index)=>({id:String(index),item,category:auto(item,data),index})).filter(x=>available(x.item)>0&&!x.item.exclusiveCharacterId&&!x.item.specialItem):data.items.filter(x=>window.GrimorioEquipment?.canUse(c,x.item)!==false);
   if(!list.length){items.append(el('p','',isDeposit?'Não existem objetos livres para depositar. Desequipa os que pretendes transferir.':'O baú está vazio.'));return;}
   const pick=select(list.map(x=>[x.id,(x.item.name||'Objeto')+' · ×'+(isDeposit?available(x.item):qty(x.item.qty))]),list.some(x=>x.id===preselect)?preselect:list[0].id),pane=el('div');pick.setAttribute('aria-label','Artigo');items.append(field('Objeto',pick),pane);
   function details(){pane.replaceChildren();const x=list.find(e=>e.id===pick.value);if(!x)return;const max=isDeposit?available(x.item):qty(x.item.qty),n=el('input');n.type='number';n.min='1';n.max=String(max);n.step='1';n.value='1';n.setAttribute('aria-label','Quantidade');const cat=select(categoriesFor(data),x.category);const line=el('div','chest-transfer-preview');line.append(picture(data,x.item,category(data,x.category)),el('strong','',x.item.name||'Objeto'));pane.append(line,field('Quantidade (disponível: '+max+')',n));if(isDeposit)pane.append(field('Separador no baú',cat));
