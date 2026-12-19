@@ -571,3 +571,6 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
 .grim-avatar2d-dialog .a2d-fit-row{display:flex;flex-direction:column;gap:3px;margin:6px 0;font:inherit;color:inherit}
 .grim-avatar2d-dialog .a2d-fit-row input{width:100%;padding:0;accent-color:var(--accent,#e2c47e)}
 .grim-avatar2d-dialog .a2d-fit button{width:100%}
+
+/* 0.6.7.15 — one-time illustration selection; no manual equipment fitting. */
+.grim-avatar2d-dialog .a2d-model-preview{display:block;width:100%;height:145px;object-fit:contain;pointer-events:none;margin:0 auto 6px;border:0;box-shadow:none}
