@@ -623,3 +623,11 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
   @keyframes a2d-forearm-left{0%,100%{transform:rotate(0deg)}30%,48%{transform:rotate(14deg)}70%{transform:rotate(5deg)}}
  }
 }
+
+/* 0.6.7.20 — Elyndar's fist fits the cuff and covers the weapon grip.
+   The short wrist blends into the source forearm. Both sides use the same
+   geometry, including the static and reduced-motion views. */
+.a2d-profile-elyndar .a2d-grip{top:44.55%;width:5.95%;height:5.4%;-webkit-mask-image:linear-gradient(135deg,#000 73%,transparent 100%);mask-image:linear-gradient(135deg,#000 73%,transparent 100%)}
+.a2d-profile-elyndar .a2d-grip-right{left:18.35%}
+.a2d-profile-elyndar .a2d-grip-left{right:18.35%}
+.grim-gear-dialog .gear-icon.gear-instrument-icon{background-image:none;display:grid;place-items:center;color:#e4c57e;font-size:clamp(20px,7vw,34px)}
