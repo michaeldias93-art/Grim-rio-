@@ -1,5 +1,6 @@
 /* Grimório 0.6.7.10 — local modular 3D creator. Visual choices never change the RPG sheet. */
 (()=>{'use strict';
+if(window.GrimorioFeatures?.avatar3d===false)return;
 const engine=window.GrimorioAvatarEngine, scenes=window.GrimorioAvatarScenes;
 const styles={classic:'A — Clássico',workshop:'B — Oficina',arcane:'C — Arcano'};
 const races=[['human','Humano'],['elf','Elfo'],['orc','Orc'],['dwarf','Anão'],['dragon','Draconato'],['tiefling','Tiefling'],['halfling','Halfling'],['gnome','Gnomo'],['goliath','Goliath'],['aasimar','Aasimar'],['tabaxi','Tabaxi'],['kenku','Kenku'],['tortle','Tortle'],['warforged','Forjado Bélico']];

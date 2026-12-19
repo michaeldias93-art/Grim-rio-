@@ -110,16 +110,17 @@ function open(c){
  const d=el('dialog','grim-gear-dialog');activeDialog=d;const focus=document.activeElement;
  const heading=el('div','gear-header'),title=el('div','gear-title');title.append(el('h2','','Equipamento'),el('p','',c.name||'Personagem'));const close=btn('Fechar ×',()=>d.close(),'gear-btn gear-close');heading.append(title,close);d.setAttribute('aria-label','Equipamento de '+(c.name||'personagem'));
  const board=el('div','gear-board'),l=el('div','gear-side gear-left'),r=el('div','gear-side gear-right'),centre=el('div','gear-centre'),stage=el('div','gear-stage');
- const twoD=window.GrimorioAvatar2D,can2d=!!twoD?.supported(c);
- let mode=can2d?twoD.pref(c).mode:'3d';
- const modeSwitch=btn(mode==='2d'?'Mudar para 3D':'Testar 2D',()=>{if(working||closed)return;mode=mode==='2d'?'3d':'2d';twoD.setPref(c,{mode});startPreview();},'gear-btn gear-mode-switch');
- const previewBtn=btn(mode==='2d'?'Ver avatar 2D':'Ver avatar 3D',async()=>{
+ const twoD=window.GrimorioAvatar2D,enable3d=window.GrimorioFeatures?.avatar3d!==false;
+ let mode=enable3d?(twoD?.supported(c)?twoD.pref(c).mode:'3d'):'2d';
+ const modeSwitch=enable3d&&twoD?.supported(c)?btn(mode==='2d'?'Mudar para 3D':'Ver em 2D',()=>{if(working||closed)return;mode=mode==='2d'?'3d':'2d';twoD.setPref(c,{mode});startPreview();},'gear-btn gear-mode-switch'):null;
+ const previewBtn=btn(mode==='2d'?'Aparência':'Ver avatar 3D',async()=>{
   if(working||closed)return;
-  disposePreview();if(mode==='2d')twoD.open(c);else window.GrimorioAvatar.open(c);
-  const a=document.querySelector('.grim-avatar-dialog[open]');if(a)a.addEventListener('close',()=>{if(!closed){mode=can2d?twoD.pref(c).mode:'3d';startPreview();}},{once:true});else startPreview();
- },'gear-btn gear-3d');previewBtn.setAttribute('aria-label','Abrir visualizador 3D de '+(c.name||'personagem'));
- stage.setAttribute('role','button');stage.setAttribute('aria-label','Explorar avatar 3D');stage.tabIndex=0;stage.onclick=()=>previewBtn.onclick();stage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();previewBtn.onclick();}};
- const modelNote=el('small','gear-model-note','Equipamento visual disponível nos GLB compatíveis.');centre.append(stage,previewBtn);if(can2d)centre.append(modeSwitch);centre.append(modelNote);
+  if(!enable3d||mode==='2d'){twoD?.open(c,{onClose:()=>{if(!closed)startPreview();}});return;}
+  disposePreview();window.GrimorioAvatar?.open(c);
+  const a=document.querySelector('.grim-avatar-dialog[open]');if(a)a.addEventListener('close',()=>{if(!closed){mode=twoD?.supported(c)?twoD.pref(c).mode:'3d';startPreview();}},{once:true});else startPreview();
+ },'gear-btn gear-appearance');previewBtn.setAttribute('aria-label','Ver aparência de '+(c.name||'personagem'));
+ stage.setAttribute('role','button');stage.setAttribute('aria-label','Ver aparência e trajes');stage.tabIndex=0;stage.onclick=()=>previewBtn.onclick();stage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();previewBtn.onclick();}};
+ const modelNote=el('small','gear-model-note','');centre.append(stage,previewBtn);if(modeSwitch)centre.append(modeSwitch);centre.append(modelNote);
  board.append(l,centre,r);
  const action=el('div','gear-action'), metrics=el('div','gear-metrics'),stats=el('div','gear-stats'),selectedTitle=el('h3','','Escolhe uma posição'),search=el('input','gear-search');search.type='search';search.placeholder='Pesquisar equipamento…';search.setAttribute('aria-label','Pesquisar equipamento compatível');
  const carry=el('div','gear-capacity');
@@ -133,14 +134,20 @@ function open(c){
  function fallback(){
   stage.replaceChildren();let src=picture(c.visualPortrait?.body)?c.visualPortrait.body:picture(c.portrait)?c.portrait:'';
   if(src){const im=el('img','gear-portrait');im.src=src;im.alt='Imagem de '+(c.name||'personagem');stage.append(im);}
-  else stage.append(el('p','gear-preview-message','Pré-visualização indisponível. Abre o avatar 3D.'));
+  else stage.append(el('p','gear-preview-message','Pré-visualização indisponível.')); 
  }
  async function startPreview(){
-  disposePreview();if(closed)return;const token=previewToken,api=window.GrimorioAvatar,engine=window.GrimorioAvatarEngine,glb=window.GrimorioGLB,scenes=window.GrimorioAvatarScenes;
+  disposePreview();if(closed)return;const token=previewToken;
+  if(!enable3d||mode==='2d'){
+   if(twoD){if(twoD.supported(c))twoD.bindProfile(c,twoD.profile(c));twoD.applyScene(stage,c,{shade:true});const info=twoD.mount(stage,c);modelNote.textContent=info.text;}
+   else{fallback();modelNote.textContent='Ilustração indisponível.';}
+   previewBtn.textContent='Aparência';previewBtn.setAttribute('aria-label','Ver aparência de '+(c.name||'personagem'));stage.setAttribute('aria-label','Ver aparência e trajes');if(modeSwitch)modeSwitch.textContent='Mudar para 3D';return;
+  }
+  // Retained experimental renderer. The feature flag prevents reaching this branch in this release.
+  const api=window.GrimorioAvatar,engine=window.GrimorioAvatarEngine,glb=window.GrimorioGLB,scenes=window.GrimorioAvatarScenes;
   try{
    const p=api.preference(c),bg=scenes.resolve(c,p);if(bg.url)stage.style.backgroundImage='linear-gradient(0deg,#08130d4d,transparent 55%,#07140b36),url("'+bg.url+'")';else stage.style.backgroundImage='';
-   previewBtn.textContent=mode==='2d'?'Ver avatar 2D':'Ver avatar 3D';previewBtn.setAttribute('aria-label','Abrir visualizador '+mode.toUpperCase()+' de '+(c.name||'personagem'));stage.setAttribute('aria-label','Explorar avatar '+mode.toUpperCase());modeSwitch.textContent=mode==='2d'?'Mudar para 3D':'Testar 2D';
-   if(mode==='2d'&&can2d){const info=twoD.mount(stage,c);modelNote.textContent=info.text;return;}
+   previewBtn.textContent='Ver avatar 3D';previewBtn.setAttribute('aria-label','Abrir visualizador 3D de '+(c.name||'personagem'));stage.setAttribute('aria-label','Explorar avatar 3D');if(modeSwitch)modeSwitch.textContent='Ver em 2D';
    const canvas=el('canvas','gear-canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Pré-visualização 3D da personagem');stage.append(canvas);
    const options={preset:p.preset,appearance:p.appearance,pedestal:p.pedestal,motion:false,freezeClip:true,clip:p.clip,character:c,anchors:p.anchors,onError:()=>{if(token===previewToken&&!closed){viewer?.dispose();viewer=null;fallback();}}};
    const next=p.preset==='importado'?await glb.create(canvas,glb.parse(glb.decode(p.glb.data)),options):engine.create(canvas,options);
@@ -149,8 +156,8 @@ function open(c){
    if(p.preset==='importado'){viewer.zoom(1.40);modelNote.textContent=glb.equipmentText(viewer.getEquipment?.(),true);}else{viewer.zoom(1.06);modelNote.textContent='Traje base · a ligação ao equipamento requer um GLB compatível.';}
   }catch(_){if(!closed&&token===previewToken)fallback();}
  }
- function setWorking(v){working=v;close.disabled=v;previewBtn.disabled=v;modeSwitch.disabled=v;inventory.disabled=v;search.disabled=v;stage.setAttribute('aria-disabled',String(v));for(const b of d.querySelectorAll('.gear-slot,.gear-item-action'))b.disabled=v;}
- async function apply(index,mode){if(working)return;setWorking(true);try{const out=await change(c,index,selected,mode==='remove');msg.textContent=out.message;msg.classList.toggle('gear-error',!out.ok);if(out.ok){render();if(viewer?.setEquipment){const p=window.GrimorioAvatar.preference(c);modelNote.textContent=window.GrimorioGLB.equipmentText(viewer.setEquipment(c,p.anchors),true);}else if(!viewer)startPreview();}}finally{setWorking(false);}}
+ function setWorking(v){working=v;close.disabled=v;previewBtn.disabled=v;if(modeSwitch)modeSwitch.disabled=v;inventory.disabled=v;search.disabled=v;stage.setAttribute('aria-disabled',String(v));for(const b of d.querySelectorAll('.gear-slot,.gear-item-action'))b.disabled=v;}
+ async function apply(index,mode){if(working)return;setWorking(true);try{const out=await change(c,index,selected,mode==='remove');msg.textContent=out.message;msg.classList.toggle('gear-error',!out.ok);if(out.ok){render();if(enable3d&&viewer?.setEquipment){const p=window.GrimorioAvatar.preference(c);modelNote.textContent=window.GrimorioGLB.equipmentText(viewer.setEquipment(c,p.anchors),true);}else startPreview();}}finally{setWorking(false);}}
  function choose(s){if(working)return;selected=s;search.value='';msg.textContent='';drawSlots();drawItems();selectedTitle.scrollIntoView?.({block:'nearest',behavior:'instant'});}
  function drawSlots(){
   const {slots,assignments}=layout(c);l.replaceChildren();r.replaceChildren();

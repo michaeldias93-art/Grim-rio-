@@ -1,6 +1,7 @@
 /* Avatares Vivos II — isolated presentation preferences, never changes original portraits/equipment. */
 (()=>{
 'use strict';
+if(window.GrimorioFeatures?.avatar3d===false)return;
 const engine=window.GrimorioAvatarEngine, glb=window.GrimorioGLB, scenes=window.GrimorioAvatarScenes;
 const el=(tag,cls='',text='')=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
 const btn=(text,action,cls='av-button')=>{const b=el('button',cls,text);b.type='button';b.onclick=action;return b;};

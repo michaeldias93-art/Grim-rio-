@@ -1,4 +1,4 @@
-/* Grimório 0.6.7.15 — fitted wardrobe illustrations, automatic grip anchors and persistent avatar bindings. No inventory mutations. */
+/* Grimório 0.6.7.16 — official illustrated equipment appearance; no demo controls. No inventory mutations. */
 (()=>{
 'use strict';
 const ROOT='motor-052/css/avatar2d-';
@@ -22,8 +22,13 @@ function bindProfile(c,id){if(!Object.hasOwn(PROFILES,id))return false;try{local
 const supported=c=>!!profile(c);
 const outfits=c=>PROFILES[profile(c)]?.outfits||[];
 const outfitId=(c,v)=>outfits(c).find(x=>x[0]===v)?.[0]||outfits(c)[0]?.[0]||'bard';
-const pref=c=>{let p={};try{p=JSON.parse(localStorage.getItem(key(c))||'{}')||{};}catch(_){}return {mode:supported(c)&&(p.mode==='2d'||(p.mode!=='3d'&&profile(c)!=='elyndar'))?'2d':'3d',outfit:outfitId(c,p.outfit)};};
-function setPref(c,updates){const p={...pref(c),...updates};p.outfit=outfitId(c,p.outfit);p.mode=p.mode==='2d'&&supported(c)?'2d':'3d';if(profile(c))bindProfile(c,profile(c));try{localStorage.setItem(key(c),JSON.stringify(p));}catch(_){}return p;}
+const rawPref=c=>{try{const p=JSON.parse(localStorage.getItem(key(c))||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}catch(_){return {};}};
+const pref=c=>{const p=rawPref(c);return {mode:window.GrimorioFeatures?.avatar3d===false?'2d':supported(c)&&(p.mode==='2d'||(p.mode!=='3d'&&profile(c)!=='elyndar'))?'2d':'3d',outfit:outfitId(c,p.outfit)};};
+function setPref(c,updates){const p={...rawPref(c),...updates};p.outfit=outfitId(c,p.outfit);if(window.GrimorioFeatures?.avatar3d!==false)p.mode=p.mode==='2d'&&supported(c)?'2d':'3d';else if(Object.hasOwn(updates,'mode')){const old=rawPref(c);if(Object.hasOwn(old,'mode'))p.mode=old.mode;else delete p.mode;}if(profile(c))bindProfile(c,profile(c));try{localStorage.setItem(key(c),JSON.stringify(p));}catch(_){}return pref(c);}
+// Scene images are a feature of the illustrated wardrobe, not of the disabled 3D engine.
+function scenePreference(c){const old=c?.avatar3d||{},p=rawPref(c),scenes=window.GrimorioAvatarScenes;const mode=p.sceneMode??old.sceneMode;const scene=p.scene??old.scene;const bg=p.background??old.background;return {sceneMode:['race','class','manual'].includes(mode)?mode:'race',scene:typeof scene==='string'?scene:'elfica',background:scenes?.imageOK(bg)?bg:''};}
+function scene(c){return window.GrimorioAvatarScenes?.resolve(c,scenePreference(c));}
+function applyScene(stage,c,{shade=false}={}){const bg=scene(c);stage.style.backgroundImage=bg?.url?(shade?'linear-gradient(0deg,#08130d4d,transparent 55%,#07140b36),':'')+'url("'+bg.url+'")':'';return bg;}
 function getFit(c,outfit,variant='grip'){return RIGS[profile(c)+'-'+outfit]?.[variant]||null;}
 const el=(tag,cls='',str='')=>{const e=document.createElement(tag);if(cls)e.className=cls;if(str)e.textContent=str;return e;};
 const btn=(str,fn,cls='av-button')=>{const e=el('button',cls,str);e.type='button';e.onclick=fn;return e;};
@@ -75,7 +80,7 @@ function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
 function mount(stage,c,{outfit=pref(c).outfit,demo=null}={}){
  const id=profile(c);outfit=outfitId(c,outfit);
  if(id==='elyndar')return mountElyndar(stage,c,{outfit,demo});
- if(!id){stage.replaceChildren();return {text:'Sem avatar ilustrado para esta personagem.',count:0};}
+ if(!id){stage.replaceChildren();const imageOK=v=>typeof v==='string'&&/^data:image\/(jpe?g|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(v);const image=imageOK(c?.visualPortrait?.body)?c.visualPortrait.body:imageOK(c?.portrait)?c.portrait:'';if(image){const im=el('img','gear-portrait');im.src=image;im.alt='Retrato de '+(c.name||'personagem');stage.append(im);}else stage.append(el('p','gear-preview-message','Sem ilustração associada.'));return {text:'Escolhe uma ilustração compatível em Aparência para visualizar o equipamento.',count:0};}
  const group=el('div','a2d-composition a2d-profile');group.dataset.profile=id;group.dataset.outfit=outfit;group.setAttribute('role','img');
  const info=demo?{layers:demo,unsupported:[]}:actual(c),names=[];
  const armor=info.layers.some(a=>a.id==='armor'&&a.slot==='body'),held=info.layers.some(a=>['left','right'].includes(a.slot)&&ASSET[a.id]);
@@ -102,40 +107,26 @@ function mount(stage,c,{outfit=pref(c).outfit,demo=null}={}){
 }
 
 let active=null;
-function open(c){
- if(!supported(c)){chooseModel(c);return;}if(active)return;bindProfile(c,profile(c));
- const focus=document.activeElement,dialog=el('dialog','grim-avatar-dialog grim-avatar2d-dialog');active=dialog;dialog.setAttribute('aria-label','Avatar 2D de '+c.name);
- const header=el('div','av-top'),h=el('div','av-heading');h.append(el('small','','AVATARES ILUSTRADOS · TESTE'),el('h2','',c.name));header.append(h,btn('Fechar ×',()=>dialog.close(),'av-button av-close'));
- const stage=el('div','av-stage a2d-stage'),controls=el('div','av-controls'),desc=el('p','av-notice'),badge=el('span','a2d-mode-badge','Equipamento real');
- const p=pref(c);let outfit=p.outfit,preview=false,sword='elf',shield=true,armor=true,hand='right';
- const scene=window.GrimorioAvatarScenes.resolve(c,window.GrimorioAvatar.preference(c));if(scene?.url)stage.style.backgroundImage='url("'+scene.url+'")';
- const toggle=el('div','a2d-choice'),real=btn('Equipamento real',()=>{preview=false;draw();}),demo=btn('Experimentar peças',()=>{preview=true;draw();});toggle.append(real,demo);
- const attire=el('div','a2d-choice'),attireButtons=outfits(c).map(([id,label])=>[id,btn(label,()=>{outfit=id;setPref(c,{outfit});draw();})]);attire.append(...attireButtons.map(x=>x[1]));
- const demoBox=el('div','av-config-block a2d-demo'),weapons=el('div','a2d-choice'),none=btn('Sem espada',()=>{sword='';draw();}),elf=btn('Élfica',()=>{sword='elf';draw();}),shadow=btn('Sombras',()=>{sword='shadow';draw();});weapons.append(none,elf,shadow);
- const hands=el('div','a2d-choice'),rightHand=btn('Mão direita',()=>{hand='right';draw();}),leftHand=btn('Mão esquerda',()=>{hand='left';draw();});hands.append(rightHand,leftHand);
- const extras=el('div','a2d-choice'),shieldButton=btn('Escudo',()=>{shield=!shield;draw();}),armorButton=btn('Peitoral',()=>{armor=!armor;draw();});extras.append(shieldButton,armorButton);
- demoBox.append(el('h3','','Peças de demonstração'),weapons,hands,extras,el('p','av-notice','Este modo não cria objetos nem altera atributos ou inventário.'));
- const use=btn('Usar 2D no painel de equipamento',()=>{setPref(c,{mode:'2d'});dialog.close();},'av-button av-save');
- controls.append(badge,toggle,el('p','av-notice','Traje visual (não altera o equipamento)'),attire,demoBox);controls.append(desc,use);
- dialog.append(header,stage,controls);
- function press(b,on){b.setAttribute('aria-pressed',String(on));}
+function open(c,{onClose}={}){
+ if(!c||active)return;if(supported(c))bindProfile(c,profile(c));
+ const focus=document.activeElement,dialog=el('dialog','grim-avatar-dialog grim-avatar2d-dialog grim-equipment-appearance');active=dialog;dialog.setAttribute('aria-label','Aparência de '+(c.name||'Personagem'));
+ const header=el('div','av-top'),h=el('div','av-heading');h.append(el('small','','EQUIPAMENTO'),el('h2','',c.name||'Personagem'));header.append(h,btn('Fechar ×',()=>dialog.close(),'av-button av-close'));
+ const stage=el('div','av-stage a2d-stage'),controls=el('div','av-controls'),desc=el('p','av-notice'),modelBox=el('div','av-config-block'),attireBox=el('div','av-config-block'),sceneBox=el('div','av-config-block');
+ const modelName=el('select','av-select');modelName.setAttribute('aria-label','Ilustração da personagem');
+ const opt=(s,v,label)=>{const o=el('option','',label);o.value=v;s.append(o);};opt(modelName,'','Selecionar ilustração…');for(const id of Object.keys(PROFILES))opt(modelName,id,id==='elyndar'?'Elyndar':id==='vyne'?'Maga Vyne':'Barril Pilus');modelName.value=profile(c)||'';
+ modelBox.append(el('h3','','Ilustração'),el('p','av-notice','Escolhe uma ilustração disponível para mostrar os equipamentos.'),modelName);
+ const sceneSelect=el('select','av-select');sceneSelect.setAttribute('aria-label','Cenário do avatar');opt(sceneSelect,'race','Automático pela raça');opt(sceneSelect,'class','Automático pela classe');opt(sceneSelect,'none','Sem cenário');for(const e of window.GrimorioAvatarScenes?.entries||[])opt(sceneSelect,e.id,e.name);if(scenePreference(c).background)opt(sceneSelect,'custom','Fundo personalizado guardado');const current=scenePreference(c);sceneSelect.value=current.sceneMode==='manual'?current.scene:current.sceneMode;
+ sceneBox.append(el('h3','','Cenário'),sceneSelect);
+ sceneSelect.onchange=()=>{const v=sceneSelect.value;setPref(c,['race','class'].includes(v)?{sceneMode:v}:{sceneMode:'manual',scene:v});draw();};
+ modelName.onchange=()=>{const id=modelName.value;if(!PROFILES[id])return;bindProfile(c,id);setPref(c,{outfit:PROFILES[id].outfits[0][0]});draw();};
+ controls.append(desc,modelBox,attireBox,sceneBox);dialog.append(header,stage,controls);
  function draw(){
-  const layers=[];if(sword)layers.push({id:sword,slot:hand});if(shield)layers.push({id:'shield',slot:hand==='right'?'left':'right'});if(armor)layers.push({id:'armor',slot:'body'});
-  desc.textContent=mount(stage,c,{outfit,demo:preview?layers:null}).text;
-  badge.textContent=preview?'Demonstração · sem alterações na ficha':'Equipamento real';
-  demoBox.hidden=!preview;press(real,!preview);press(demo,preview);for(const [id,b] of attireButtons)press(b,id===outfit);press(none,!sword);press(elf,sword==='elf');press(shadow,sword==='shadow');press(shieldButton,shield);press(armorButton,armor);press(rightHand,hand==='right');press(leftHand,hand==='left');
+  const id=profile(c),p=pref(c);applyScene(stage,c);desc.textContent=mount(stage,c,{outfit:p.outfit}).text;
+  modelBox.hidden=!!id;attireBox.hidden=!id;attireBox.replaceChildren();
+  if(id){const choices=el('div','a2d-choice');for(const [v,label] of outfits(c)){const b=btn(label,()=>{setPref(c,{outfit:v});draw();});b.setAttribute('aria-pressed',String(p.outfit===v));choices.append(b);}attireBox.append(el('h3','','Traje visual'),el('p','av-notice','Não altera o equipamento da ficha.'),choices);}
  }
- dialog.addEventListener('close',()=>{dialog.remove();active=null;focus?.focus?.({preventScroll:true});},{once:true});
+ dialog.addEventListener('close',()=>{dialog.remove();active=null;try{onClose?.();}finally{focus?.focus?.({preventScroll:true});}},{once:true});
  document.body.append(dialog);dialog.showModal();draw();
 }
-// A one-time choice is available for any new/renamed character. No name-based hard dependency after binding.
-function chooseModel(c){
- if(!c||active)return;const d=el('dialog','grim-avatar-dialog grim-avatar2d-dialog');active=d;const focus=document.activeElement;let chosen=false;
- const header=el('div','av-top');header.append(el('h2','','Escolher ilustração 2D'),btn('Fechar ×',()=>d.close(),'av-button av-close'));const content=el('div','av-controls');
- content.append(el('p','av-notice','Escolhe uma ilustração disponível. Cada modelo já tem os seus trajes e encaixes. As ilustrações personalizadas serão acrescentadas ao catálogo.'));
- for(const [id,p] of Object.entries(PROFILES)){const label=id==='elyndar'?'Elyndar':id==='vyne'?'Maga Vyne':'Barril Pilus';const card=btn(label,()=>{bindProfile(c,id);setPref(c,{mode:'2d',outfit:p.outfits[0][0]});chosen=true;d.close();},'av-button');const img=el('img','a2d-model-preview');img.src=src(id+'-'+p.outfits[0][0]+'.webp');img.alt='';card.prepend(img);content.append(card);}
- d.append(header,content);d.addEventListener('close',()=>{d.remove();active=null;focus?.focus?.({preventScroll:true});if(chosen){render();open(c);}},{once:true});document.body.append(d);d.showModal();
-}
-window.GrimorioAvatar2D=Object.freeze({supported,profile,bindProfile,outfits,pref,setPref,getFit,actual,mount,open});
-const previous=render;render=function(){previous();if(!['Ficha','Inventário'].includes(page))return;const c=character();if(!c)return;if(supported(c))bindProfile(c,profile(c));const b=btn(supported(c)?'Avatar 2D · Teste':'Escolher avatar 2D',()=>open(c),'secondary grim-avatar2d-entry');const after=app.querySelector('.grim-avatar-entry');if(after)after.after(b);else app.prepend(b);};render();
+window.GrimorioAvatar2D=Object.freeze({supported,profile,bindProfile,outfits,pref,setPref,scenePreference,scene,applyScene,getFit,actual,mount,open});
 })();
