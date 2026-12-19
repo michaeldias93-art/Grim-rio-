@@ -584,3 +584,22 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
 
 /* Independent underwear slot, outside the two fixed equipment columns. */
 .grim-gear-dialog .gear-underwear-slot .gear-slot{flex-direction:row;gap:8px;min-height:44px;padding:5px 9px;justify-content:flex-start}.grim-gear-dialog .gear-underwear-slot .gear-slot-value{margin-left:auto;max-width:48%}.grim-gear-dialog .gear-underwear-icon{background-image:none!important;display:grid;place-items:center;font-size:23px;width:32px!important;height:32px!important}.grim-gear-dialog .gear-underwear-slot .gear-slot-label{font-size:clamp(11px,3vw,14px)}
+
+/* 0.6.7.18 — Elyndar: small 2D motion, no timers or 3D renderer.
+   All equipment and closed grips share the same transform as the body.
+   A clipped duplicate of the original head overlaps at the neck. */
+.a2d-composition .a2d-head-motion{display:none;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.grim-equipment-appearance .a2d-motion-settings .av-button{width:100%}
+.grim-equipment-appearance .a2d-motion-settings .av-button[aria-pressed=true]{background:linear-gradient(#496c42,#203e2a)!important;border-color:#ecd08c!important;color:#fff4d2!important}
+@media (prefers-reduced-motion:no-preference){
+ .a2d-composition.a2d-live-elyndar{transform-origin:50% 98%;animation:a2d-elyndar-breath 5.6s ease-in-out infinite;animation-delay:var(--a2d-breathe-delay,0ms)}
+ @supports ((mask-image:linear-gradient(black,transparent)) or (-webkit-mask-image:linear-gradient(black,transparent))){
+ .a2d-live-elyndar .a2d-head-motion{display:block;clip-path:inset(0 0 83.8% 0);mask-image:linear-gradient(to bottom,#000 0%,#000 13.8%,transparent 16.2%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 13.8%,transparent 16.2%);transform-origin:50% 14.1%;animation:a2d-elyndar-head 10.5s ease-in-out infinite;animation-delay:var(--a2d-head-delay,0ms)}
+ .a2d-live-elyndar .a2d-body{clip-path:inset(13.3% 0 0 0)}
+ .a2d-live-elyndar .a2d-body.a2d-hide-right{clip-path:polygon(0 13.3%,100% 13.3%,100% 100%,0 100%,0 59%,27% 59%,27% 45.1%,0 45.1%)}
+ .a2d-live-elyndar .a2d-body.a2d-hide-left{clip-path:polygon(0 13.3%,100% 13.3%,100% 45.1%,73% 45.1%,73% 59%,100% 59%,100% 100%,0 100%)}
+ .a2d-live-elyndar .a2d-body.a2d-hide-right.a2d-hide-left{clip-path:polygon(0 13.3%,100% 13.3%,100% 45.1%,73% 45.1%,73% 59%,100% 59%,100% 100%,0 100%,0 59%,27% 59%,27% 45.1%,0 45.1%)}
+ }
+ @keyframes a2d-elyndar-breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.004,1.008)}}
+ @keyframes a2d-elyndar-head{0%,100%{transform:rotate(0deg)}20%,36%{transform:rotate(-1.6deg)}50%,66%{transform:rotate(1.45deg)}84%{transform:rotate(0deg)}}
+}
