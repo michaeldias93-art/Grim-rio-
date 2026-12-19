@@ -1,4 +1,4 @@
-const CACHE = 'grimorio-shell-06715-rig-v1';
+const CACHE = 'grimorio-shell-06716-equipment-v1';
 const ROOT = new URL('./', self.location.href);
 const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css','motor-052/css/enchanted-crown.webp','motor-052/css/enchanted-desk.webp','motor-052/css/enchanted-settings.webp','motor-052/css/login-crown.webp','motor-052/css/login-desk.webp','motor-052/css/portal-frame.webp','motor-052/css/portal-button.webp','motor-052/css/portal-paper.webp', ...['logo','portal','desk','combat','bag','coins','party','map','book'].map(n=>'motor-052/css/grim-'+n+'.webp'), ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation','knowledge','soul','vitality','harmony','identity','art','salon','avatar-engine','avatar-scenes','avatar-glb','avatar','equipment','capacity','inventory-ui'].map(n=>'motor-052/js/'+n+'.js')];
 paths.push(...['combat','party','map','book','bag','coins','settings','frame'].map(n=>'motor-052/css/finish-'+n+'.webp'));
@@ -43,4 +43,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.7.15',notes:["Barril Pilus: ilustração 2D reconhecida e ligada à ficha","Avatares ilustrados: peitorais desenhados à medida, mãos em posição de pega e ligação automática das armas","Sem ajustes manuais; as ilustrações disponíveis podem ser associadas a outras fichas"]});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.7.16',notes:["Equipamento ilustrado é o sistema oficial de aparência, ligado ao inventário real","Retirados os modos de demonstração e ajustes manuais; trajes e cenários em Aparência","Funcionalidades 3D desativadas sem apagar modelos, configurações ou ficheiros"]});});
