@@ -58,7 +58,7 @@ function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
  const motion=pref(c).motion2d;
  const group=el('div','a2d-composition'+(motion?' a2d-live-elyndar':''));group.setAttribute('role','img');
  if(motion){const now=typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
-  const delays={'--a2d-breathe-delay':-(now%5600)+'ms','--a2d-head-delay':-(now%10500)+'ms'};for(const [k,v] of Object.entries(delays)){if(group.style.setProperty)group.style.setProperty(k,v);else group.style[k]=v;}
+  const delays={'--a2d-breathe-delay':-(now%5600)+'ms','--a2d-head-delay':-(now%10500)+'ms','--a2d-arm-right-delay':-(now%4600)+'ms','--a2d-arm-left-delay':-((now+1250)%4600)+'ms'};for(const [k,v] of Object.entries(delays)){if(group.style.setProperty)group.style.setProperty(k,v);else group.style[k]=v;}
  }
  const info=demo?{layers:demo,unsupported:[]}:actual(c),names=[];
  const armor=info.layers.some(a=>a.id==='armor'&&a.slot==='body');
@@ -71,15 +71,18 @@ function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
  // A second view of the same original image, clipped to the head and softly
  // blended at the neck. No new character art or independent weapon geometry.
  if(motion){const head=el('img','a2d-head-motion');head.src=body.src;head.alt='';head.draggable=false;head.decoding='async';head.setAttribute('aria-hidden','true');group.append(head);}
+ // A movable forearm, hand and equipped sword are one articulated group.
+ // A static original is retained as a fallback whenever motion/masks are disabled.
+ const arms={};if(motion)for(const slot of held){group.className+=' a2d-pose-'+slot;const arm=el('div','a2d-arm-motion a2d-arm-'+slot),part=el('img','a2d-forearm-motion a2d-forearm-'+slot);part.src=body.src;part.alt='';part.draggable=false;part.decoding='async';part.setAttribute('aria-hidden','true');arm.append(part);group.append(arm);arms[slot]=arm;}
  for(const a of info.layers){
   const asset=ASSET[a.id];if(!asset)continue;
   names.push((a.name||asset.name)+(a.generic?' (visual genérico)':''));
   if(a.id==='armor')continue;
-  const img=el('img','a2d-layer a2d-'+a.id+' a2d-slot-'+a.slot);img.src=src(asset.file);img.alt='';img.draggable=false;img.decoding='async';img.dataset.slot=a.slot;img.dataset.asset=a.id;group.append(img);
+  const img=el('img','a2d-layer a2d-'+a.id+' a2d-slot-'+a.slot);img.src=src(asset.file);img.alt='';img.draggable=false;img.decoding='async';img.dataset.slot=a.slot;img.dataset.asset=a.id;(isSword(a)&&arms[a.slot]?arms[a.slot]:group).append(img);
  }
  // Closed fingers are drawn OVER the weapon handle. The neutral hands are
  // clipped out only for the corresponding occupied sword slot.
- for(const slot of held){const grip=el('img','a2d-grip a2d-grip-'+slot);grip.src=src('grip.webp');grip.alt='';grip.draggable=false;grip.decoding='async';grip.dataset.hand=slot;group.append(grip);}
+ for(const slot of held){const grip=el('img','a2d-grip a2d-grip-'+slot);grip.src=src('grip.webp');grip.alt='';grip.draggable=false;grip.decoding='async';grip.dataset.hand=slot;(arms[slot]||group).append(grip);}
  group.setAttribute('aria-label',(c.name||'Personagem')+' · '+(outfit==='swim'?'Fato de banho':'Traje de bardo')+(names.length?' · '+names.join(', '):''));
  stage.replaceChildren(group);
  return {text: (names.length?'Visível: '+names.join(' · '):'Sem equipamento visual aplicado.')+(info.underwearName?' · '+info.underwearName+' (sob o traje)':'')+(info.unsupported.length?' · Sem imagem 2D: '+info.unsupported.join(', '):''), count:names.length};
@@ -132,7 +135,7 @@ function open(c,{onClose}={}){
   const id=profile(c),p=pref(c);applyScene(stage,c);desc.textContent=mount(stage,c,{outfit:p.outfit}).text;
   modelBox.hidden=!!id;attireBox.hidden=!id;attireBox.replaceChildren();
   motionBox.hidden=id!=='elyndar';motionBox.replaceChildren();
-  if(id==='elyndar'){const move=btn(p.motion2d?'Movimento: ligado':'Movimento: desligado',()=>{setPref(c,{motion2d:!p.motion2d});draw();});move.setAttribute('aria-pressed',String(p.motion2d));move.setAttribute('aria-label',p.motion2d?'Desativar movimento do Elyndar':'Ativar movimento do Elyndar');motionBox.append(el('h3','','Movimento'),move,el('small','av-notice','Movimentos discretos. O cenário e o equipamento mantêm-se.'))}
+  if(id==='elyndar'){const move=btn(p.motion2d?'Movimento: ligado':'Movimento: desligado',()=>{setPref(c,{motion2d:!p.motion2d});draw();});move.setAttribute('aria-pressed',String(p.motion2d));move.setAttribute('aria-label',p.motion2d?'Desativar movimento do Elyndar':'Ativar movimento do Elyndar');motionBox.append(el('h3','','Movimento'),move,el('small','av-notice','Repouso, cabeça e antebraço com espada. O cenário e o equipamento mantêm-se.'))}
   if(id){const choices=el('div','a2d-choice');for(const [v,label] of outfits(c)){const b=btn(label,()=>{setPref(c,{outfit:v});draw();});b.setAttribute('aria-pressed',String(p.outfit===v));choices.append(b);}attireBox.append(el('h3','','Traje visual'),el('p','av-notice','Não altera o equipamento da ficha.'),choices);}
  }
  dialog.addEventListener('close',()=>{dialog.remove();active=null;try{onClose?.();}finally{focus?.focus?.({preventScroll:true});}},{once:true});
