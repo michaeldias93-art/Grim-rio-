@@ -603,3 +603,23 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
  @keyframes a2d-elyndar-breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.004,1.008)}}
  @keyframes a2d-elyndar-head{0%,100%{transform:rotate(0deg)}20%,36%{transform:rotate(-1.6deg)}50%,66%{transform:rotate(1.45deg)}84%{transform:rotate(0deg)}}
 }
+
+/* 0.6.7.19 — articulated sword forearm. The cut is on the outside of
+   the torso, with a soft shared elbow area. Art, grip and weapon rotate
+   in the same full-size coordinate system. Static fallback under reduced motion. */
+.a2d-arm-motion{position:absolute;inset:0;z-index:3;pointer-events:none}
+.a2d-composition .a2d-forearm-motion{display:none;inset:0;width:100%;height:100%;z-index:1}
+@media (prefers-reduced-motion:no-preference){
+ @supports ((mask-image:linear-gradient(black,transparent)) or (-webkit-mask-image:linear-gradient(black,transparent))){
+  .a2d-live-elyndar .a2d-forearm-motion{display:block;mask-image:linear-gradient(to bottom,transparent 30.5%,#000 33.15%);-webkit-mask-image:linear-gradient(to bottom,transparent 30.5%,#000 33.15%)}
+  .a2d-live-elyndar .a2d-forearm-right{clip-path:polygon(0 30.5%,37.4% 30.5%,37.1% 33%,32% 38%,28% 45.1%,0 45.1%)}
+  .a2d-live-elyndar .a2d-forearm-left{clip-path:polygon(100% 30.5%,62.6% 30.5%,62.9% 33%,68% 38%,72% 45.1%,100% 45.1%)}
+  .a2d-live-elyndar .a2d-arm-right{transform-origin:30.9% 32.8%;animation:a2d-forearm-right 4.6s ease-in-out infinite;animation-delay:var(--a2d-arm-right-delay,0ms)}
+  .a2d-live-elyndar .a2d-arm-left{transform-origin:69.1% 32.8%;animation:a2d-forearm-left 4.6s ease-in-out infinite;animation-delay:var(--a2d-arm-left-delay,0ms)}
+  .a2d-live-elyndar.a2d-pose-right .a2d-body.a2d-hide-right{clip-path:polygon(0 13.3%,100% 13.3%,100% 100%,0 100%,0 56%,28% 56%,28% 45.1%,32% 38%,37.1% 33%,0 33%)}
+  .a2d-live-elyndar.a2d-pose-left .a2d-body.a2d-hide-left{clip-path:polygon(0 13.3%,100% 13.3%,100% 33%,62.9% 33%,68% 38%,72% 45.1%,72% 56%,100% 56%,100% 100%,0 100%)}
+  .a2d-live-elyndar.a2d-pose-right.a2d-pose-left .a2d-body.a2d-hide-right.a2d-hide-left{clip-path:polygon(0 13.3%,100% 13.3%,100% 33%,62.9% 33%,68% 38%,72% 45.1%,72% 56%,100% 56%,100% 100%,0 100%,0 56%,28% 56%,28% 45.1%,32% 38%,37.1% 33%,0 33%)}
+  @keyframes a2d-forearm-right{0%,100%{transform:rotate(0deg)}30%,48%{transform:rotate(-14deg)}70%{transform:rotate(-5deg)}}
+  @keyframes a2d-forearm-left{0%,100%{transform:rotate(0deg)}30%,48%{transform:rotate(14deg)}70%{transform:rotate(5deg)}}
+ }
+}
