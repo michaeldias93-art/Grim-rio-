@@ -56,7 +56,7 @@ function actual(c){
 function src(file){return ROOT+file;}
 function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
  const motion=pref(c).motion2d;
- const group=el('div','a2d-composition'+(motion?' a2d-live-elyndar':''));group.setAttribute('role','img');
+ const group=el('div','a2d-composition a2d-profile-elyndar'+(motion?' a2d-live-elyndar':''));group.setAttribute('role','img');
  if(motion){const now=typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
   const delays={'--a2d-breathe-delay':-(now%5600)+'ms','--a2d-head-delay':-(now%10500)+'ms','--a2d-arm-right-delay':-(now%4600)+'ms','--a2d-arm-left-delay':-((now+1250)%4600)+'ms'};for(const [k,v] of Object.entries(delays)){if(group.style.setProperty)group.style.setProperty(k,v);else group.style[k]=v;}
  }

@@ -3,7 +3,7 @@
 'use strict';
 const layouts={grid:'A — Clássico · Grelha',cards:'B — Aventureiro · Cartões',list:'C — Arcano · Lista'};
 const definitions=[
- ['weapons','Armas','g8'],['armor','Armaduras','g6'],['clothes','Vestuário','i12'],['accessories','Acessórios','g11'],['potions','Poções','i2'],['food','Comida','i0'],['drinks','Bebidas','i1'],['bags','Bolsas','i13'],['scrolls','Pergaminhos','i3'],['materials','Materiais','i4'],['books','Livros','i6'],['treasure','Tesouros','i8'],['keys','Chaves','i5'],['tools','Ferramentas','i7'],['artifacts','Artefactos','i10'],['ingredients','Ingredientes','i9'],['objects','Objetos','i11'],['other','Outros','i11']];
+ ['weapons','Armas','g8'],['instruments','Instrumentos','i11'],['armor','Armaduras','g6'],['clothes','Vestuário','i12'],['accessories','Acessórios','g11'],['potions','Poções','i2'],['food','Comida','i0'],['drinks','Bebidas','i1'],['bags','Bolsas','i13'],['scrolls','Pergaminhos','i3'],['materials','Materiais','i4'],['books','Livros','i6'],['treasure','Tesouros','i8'],['keys','Chaves','i5'],['tools','Ferramentas','i7'],['artifacts','Artefactos','i10'],['ingredients','Ingredientes','i9'],['objects','Objetos','i11'],['other','Outros','i11']];
 const baseCategories=definitions.map(([id,name,icon])=>({id,name,icon,favorite:['weapons','armor','food','potions','objects'].includes(id),hidden:false}));
 const iconChoices=[...baseCategories.map(c=>[c.icon,c.name]),['g0','Cabeça'],['g1','Ombros'],['g2','Luvas'],['g3','Cintura'],['g4','Pernas'],['g5','Pés'],['g7','Capa'],['g9','Escudo'],['g10','Amuleto'],['g13','Arco'],['g14','Cajado'],['g15','Adaga']];
 const iconSet=new Set(iconChoices.map(x=>x[0]));
@@ -24,6 +24,7 @@ function preferences(c){
 function autoCategory(it){
  const t=norm(it?.type),n=norm(it?.name);
  const direct={'arma':'weapons','armadura':'armor','escudo':'armor','vestuario':'clothes','roupa':'clothes','acessorio':'accessories','bolsa':'bags','mochila':'bags','pocao':'potions','pergaminho':'scrolls','material':'materials','comida':'food','alimento':'food','bebida':'drinks','livro':'books','tesouro':'treasure','chave':'keys','ferramenta':'tools','artefacto':'artifacts','ingrediente':'ingredients','objeto':'objects','objecto':'objects'};
+ if(t==='instrumento'||(['','objeto','objecto','outro','ferramenta'].includes(t)&&/\b(alaude|guitarra|harpa|flauta|violino|pandeireta|lira|tambor|ocarina)\b/.test(n)))return 'instruments';
  if(direct[t])return direct[t];
  if(/\b(pocao|elixir)\b/.test(n))return 'potions';
  if(/\b(pao|maca|macas|carne|racao|racoes|biscoito|comida|alimento|queijo|fruta|peixe)\b/.test(n))return 'food';

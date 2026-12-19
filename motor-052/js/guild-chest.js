@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const styles={grid:'A — Clássico',cards:'B — Aventureiro',list:'C — Arcano'};
 const contexts={unknown:'Localização por confirmar',guild:'Na guilda',tavernLong:'Descanso longo numa taberna',mission:'Em missão / viagem',tavernOther:'Na taberna sem descanso longo'};
-const defaults=[['weapons','Armas','g8'],['armor','Armaduras','g6'],['clothes','Vestuário','i12'],['accessories','Acessórios','g11'],['potions','Poções','i2'],['food','Comida','i0'],['drinks','Bebidas','i1'],['bags','Bolsas','i13'],['scrolls','Pergaminhos','i3'],['materials','Materiais','i4'],['books','Livros','i6'],['treasure','Tesouros','i8'],['keys','Chaves','i5'],['tools','Ferramentas','i7'],['artifacts','Artefactos','i10'],['ingredients','Ingredientes','i9'],['objects','Objetos','i11'],['other','Outros','i11']].map(([id,name,icon])=>({id,name,icon}));
+const defaults=[['weapons','Armas','g8'],['instruments','Instrumentos','i11'],['armor','Armaduras','g6'],['clothes','Vestuário','i12'],['accessories','Acessórios','g11'],['potions','Poções','i2'],['food','Comida','i0'],['drinks','Bebidas','i1'],['bags','Bolsas','i13'],['scrolls','Pergaminhos','i3'],['materials','Materiais','i4'],['books','Livros','i6'],['treasure','Tesouros','i8'],['keys','Chaves','i5'],['tools','Ferramentas','i7'],['artifacts','Artefactos','i10'],['ingredients','Ingredientes','i9'],['objects','Objetos','i11'],['other','Outros','i11']].map(([id,name,icon])=>({id,name,icon}));
 const defaultIds=new Set(defaults.map(x=>x.id));
 const imageOK=x=>typeof x==='string'&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(x);
 const clone=x=>JSON.parse(JSON.stringify(x));

@@ -19,7 +19,7 @@ const SLOTS=[
  {id:'underwear',label:'Roupa interior',icon:3,side:'extra'}
 ];
 const byId=Object.fromEntries(SLOTS.map(s=>[s.id,s]));
-const KINDS=[['auto','Automática (nome e categoria)'],['none','Sem posição / artigo normal'],['head','Cabeça'],['shoulders','Ombros'],['body','Tronco / armadura'],['back','Costas / capa'],['gloves','Luvas'],['waist','Cintura'],['legs','Pernas'],['underwear','Roupa interior'],['feet','Pés'],['weapon','Arma de uma mão (qualquer mão)'],['right','Mão direita'],['left','Mão esquerda / escudo'],['both','Arma de duas mãos'],['neck','Pescoço / amuleto'],['ring','Anel (qualquer dedo disponível)'],['ring1','Anel 1'],['ring2','Anel 2'],['bag','Bolsa / mochila']];
+const KINDS=[['auto','Automática (nome e categoria)'],['none','Sem posição / artigo normal'],['head','Cabeça'],['shoulders','Ombros'],['body','Tronco / armadura'],['back','Costas / capa'],['gloves','Luvas'],['waist','Cintura'],['legs','Pernas'],['underwear','Roupa interior'],['feet','Pés'],['weapon','Arma de uma mão (qualquer mão)'],['right','Mão direita'],['left','Mão esquerda / escudo'],['both','Duas mãos (arma ou instrumento)'],['neck','Pescoço / amuleto'],['ring','Anel (qualquer dedo disponível)'],['ring1','Anel 1'],['ring2','Anel 2'],['bag','Bolsa / mochila']];
 const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const kindSet=new Set(KINDS.map(k=>k[0]));
 const eqKey='gearSlot',kindKey='gearKind', locks=new WeakSet();
@@ -29,6 +29,7 @@ function kind(it){
  if(kindSet.has(k)&&k!=='auto')return k;
  const n=normal(it?.name),t=normal(it?.type);
  if(['pocao','pergaminho','material'].includes(t))return 'none';
+ if(t==='instrumento'||(['','objeto','objecto','outro','ferramenta'].includes(t)&&/\b(alaude|guitarra|harpa|flauta|violino|pandeireta|lira|tambor|ocarina)\b/.test(n)))return 'both';
  if(/\b(escudo|broquel|shield)\b/.test(n)||t==='escudo')return 'left';
  if(/\b(mochila|bolsa|bornal|saco|alforge|backpack|bag|pouch)\b/.test(n)||['bolsa','mochila'].includes(t))return 'bag';
  if(/\b(anel|aneis|ring)\b/.test(n))return 'ring';
@@ -77,11 +78,12 @@ function iconIndex(it,slot){const k=kind(it),n=normal(it?.name);if(k==='both'&&/
 function icon(it,slot){
  const p=el('span','gear-icon'+(it?'':' gear-icon-empty'));p.setAttribute('aria-hidden','true');
  if(it&&picture(it.image)){const im=el('img');im.src=it.image;im.alt='';im.loading='lazy';p.append(im);}
+ else if(it&&window.GrimorioInventory?.autoCategory(it)==='instruments'){p.className+=' gear-instrument-icon';p.textContent='♪';}
  else if(slot==='underwear'){p.className+=' gear-underwear-icon';p.textContent='🩲';}
  else {const v=it?iconIndex(it,slot):byId[slot]?.icon??12;p.style.backgroundPosition=(v%4*100/3)+'% '+(Math.floor(v/4)*100/3)+'%';}
  return p;
 }
-function effect(it,on){try{let k=kind(it);const cat=normal(it?.type),n=normal(it?.name);let fx=cat==='escudo'||/\b(escudo|shield|broquel)\b/.test(n)?'shield':cat==='arma'||k==='weapon'||k==='both'?'sword':cat==='armadura'||['body','head','shoulders','gloves','legs','feet'].includes(k)?'armor':'accessory';window.GrimorioEquipmentAudio?.(fx+(on?'':'Off'),it);}catch(_){}}
+function effect(it,on){try{let k=kind(it);const cat=normal(it?.type),n=normal(it?.name);let fx=cat==='escudo'||/\b(escudo|shield|broquel)\b/.test(n)?'shield':cat==='instrumento'?'accessory':cat==='arma'||k==='weapon'||k==='both'?'sword':cat==='armadura'||['body','head','shoulders','gloves','legs','feet'].includes(k)?'armor':'accessory';window.GrimorioEquipmentAudio?.(fx+(on?'':'Off'),it);}catch(_){}}
 function result(ok,message){return {ok,message};}
 async function change(c,index,slot,unequip=false,ask=msg=>confirm(msg)){
  if(!c||!Array.isArray(c.items)||locks.has(c))return result(false,'Aguarda pela gravação em curso.');

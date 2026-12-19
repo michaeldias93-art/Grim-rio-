@@ -1,9 +1,9 @@
 /* Grimório 0.6.7.8 — official local campaign equipment catalog. */
 (()=>{'use strict';
 const styles={grid:'A — Clássico',cards:'B — Aventureiro',list:'C — Arcano'};
-const types=['Arma','Armadura','Escudo','Acessório','Bolsa','Poção','Pergaminho','Material','Comida','Bebida','Vestuário','Livro','Tesouro','Chave','Ferramenta','Ingrediente','Artefacto','Objeto','Outro'];
+const types=['Arma','Instrumento','Armadura','Escudo','Acessório','Bolsa','Poção','Pergaminho','Material','Comida','Bebida','Vestuário','Livro','Tesouro','Chave','Ferramenta','Ingrediente','Artefacto','Objeto','Outro'];
 const rarities=['Comum','Incomum','Raro','Muito raro','Lendário','Artefacto'];
-const cats=[['all','Todos'],['weapons','Armas'],['armor','Armaduras'],['potions','Poções'],['food','Comida'],['clothes','Vestuário'],['accessories','Acessórios'],['bags','Bolsas'],['drinks','Bebidas'],['scrolls','Pergaminhos'],['materials','Materiais'],['books','Livros'],['treasure','Tesouros'],['keys','Chaves'],['tools','Ferramentas'],['artifacts','Artefactos'],['ingredients','Ingredientes'],['objects','Objetos'],['other','Outros']];
+const cats=[['all','Todos'],['weapons','Armas'],['instruments','Instrumentos'],['armor','Armaduras'],['potions','Poções'],['food','Comida'],['clothes','Vestuário'],['accessories','Acessórios'],['bags','Bolsas'],['drinks','Bebidas'],['scrolls','Pergaminhos'],['materials','Materiais'],['books','Livros'],['treasure','Tesouros'],['keys','Chaves'],['tools','Ferramentas'],['artifacts','Artefactos'],['ingredients','Ingredientes'],['objects','Objetos'],['other','Outros']];
 const artwork=[['sword','Espada'],['armor','Armadura'],['potion','Poção'],['helmet','Elmo'],['bow','Arco'],['shield','Escudo']];
 const names={description:'Descrição',damage:'Dano',damageType:'Tipo de dano',attack:'Ataque',resistance:'Resistências',immunity:'Imunidades',vulnerability:'Vulnerabilidades',ability:'Capacidades especiais',effect:'Efeitos especiais / regras',modelRef:'Referência visual 3D'};
 const attrs=['FOR','DES','CON','INT','SAB','CAR'];
@@ -35,6 +35,26 @@ async function transact(mods){if(busy)return err('Aguarda pela gravação em cur
  try{for(const [obj,key,value] of mods)obj[key]=value;if(!await save())throw Error('Não foi possível guardar. As alterações foram anuladas.');return {ok:true};}
  catch(e){for(const [obj,key,had,value] of rollback){if(had)obj[key]=value;else delete obj[key];}return err(e.message);}finally{busy=false;}}
 async function put(input,id=null,published=false){if(!admin)return err('Ativa a gestão local do DM.');try{const d=clone(read()),item=normalize(input),idx=d.entries.findIndex(e=>e.id===id);if(id!==null&&idx<0)return err('O modelo já não existe.');const old=d.entries[idx];if(old?.id===VYNE_ID||item.specialItem==='vyne-underwear')return err('Esta peça exclusiva tem características fixas.');const e={id:old?.id||'catalog-'+uid(),revision:(old?.revision||0)+1,published:!!published,item};if(idx<0)d.entries.push(e);else d.entries[idx]=e;const r=await transact([[db,'equipmentCatalog',d]]);return {...r,id:e.id};}catch(e){return err(e.message);}}
+// Optional starter pack: create only missing templates, never change existing
+// templates, award items, or equip them on characters.
+const INSTRUMENTS=[
+ ['lute','Alaúde',1.5],['guitar','Guitarra',2],['harp','Harpa portátil',2.5],
+ ['flute','Flauta',0.2],['violin','Violino',0.5],['tambourine','Pandeireta',0.5]
+];
+async function addInstrumentPack(){
+ if(!admin)return err('Ativa a gestão local do DM.');
+ try{
+  const d=clone(read());let added=0;
+  for(const [key,name,kg] of INSTRUMENTS){
+   const id='starter-instrument-'+key+'-v1';
+   if(d.entries.some(e=>e.id===id||(cat(e.item)==='instruments'&&norm(e.item.name)===norm(name))))continue;
+   const item=normalize({name,type:'Instrumento',rarity:'Comum',weightKg:kg,gearKind:'both',bonus:[0,0,0,0,0,0],ac:0,catalogDetails:{description:'Instrumento musical. Equipar ocupa ambas as mãos. A pose e a ilustração do avatar ainda não estão disponíveis.'}});
+   d.entries.push({id,revision:1,published:true,item});added++;
+  }
+  if(!added)return {ok:true,added:0};
+  const r=await transact([[db,'equipmentCatalog',d]]);return {...r,added:r.ok?added:0};
+ }catch(e){return err(e.message);}
+}
 async function remove(id){if(!admin)return err('Ativa a gestão local do DM.');const d=clone(read());if(!d.entries.some(e=>e.id===id))return err('Modelo indisponível.');if(id===VYNE_ID)return err('Esta peça exclusiva faz parte da biblioteca.');d.entries=d.entries.filter(e=>e.id!==id);return transact([[db,'equipmentCatalog',d]]);}
 async function changeStyle(v){if(!Object.hasOwn(styles,v))return err('Estilo inválido.');const d=clone(read());d.layout=v;return transact([[db,'equipmentCatalog',d]]);}
 const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
@@ -53,7 +73,7 @@ const select=(options,v)=>{const e=el('select');for(const [key,label] of options
 function input(type,value=''){const e=el('input');e.type=type;e.value=value??'';return e;}
 function field(label,e){const l=el('label','cat-field');l.append(el('span','',label),e);return l;}
 function textArea(v){const e=el('textarea');e.value=v||'';e.rows=3;return e;}
-function pic(it,cls='cat-pic'){const p=el('span',cls);let image=safeImage(it.image)?it.image:null,art=iconFor(it);if(!image&&art)image='motor-052/css/catalog-item-'+art+'.webp';if(image){const im=el('img');im.alt='';im.src=image;im.loading='lazy';p.append(im);}else {const code=window.GrimorioEquipment?.kind(it)==='underwear'?'🩲':({food:'🍎',clothes:'🧥',bags:'🎒',accessories:'💍',books:'📖',materials:'🪨',drinks:'🍺',scrolls:'📜',keys:'🗝',treasure:'💎',tools:'⚒',ingredients:'🌿'}[cat(it)]||'◈');p.append(el('span','cat-placeholder',code));}return p;}
+function pic(it,cls='cat-pic'){const p=el('span',cls);let image=safeImage(it.image)?it.image:null,art=iconFor(it);if(!image&&art)image='motor-052/css/catalog-item-'+art+'.webp';if(image){const im=el('img');im.alt='';im.src=image;im.loading='lazy';p.append(im);}else {const code=window.GrimorioEquipment?.kind(it)==='underwear'?'🩲':({food:'🍎',clothes:'🧥',bags:'🎒',accessories:'💍',books:'📖',instruments:'🎵',materials:'🪨',drinks:'🍺',scrolls:'📜',keys:'🗝',treasure:'💎',tools:'⚒',ingredients:'🌿'}[cat(it)]||'◈');p.append(el('span','cat-placeholder',code));}return p;}
 function weight(it){const w=window.GrimorioCapacity?.weight(it);return w==null?'Peso não definido':window.GrimorioCapacity.format(w)+' kg';}
 function rarity(it){const p=el('span','cat-rarity',it.rarity||'Comum');p.dataset.rarity=norm(it.rarity);return p;}
 function message(){const p=el('p','cat-message');p.setAttribute('role','status');return p;}
@@ -79,10 +99,12 @@ function assignDialog(entry){if(!admin)return;const {d,body}=dialog('Atribuir '+
 function adminDialog(){const {d,body}=dialog('Gestão local do DM');body.append(el('p','','Este modo permite gerir os modelos neste dispositivo. Ainda não existe autenticação de contas nem segurança entre jogadores.'),btn(admin?'Sair do modo DM':'Entrar em modo DM',()=>{setAdmin(!admin);d.close();render();}));if(admin)body.append(btn('Importar objeto existente',()=>{d.close();importExisting();}));body.append(btn('Definições da biblioteca',()=>{d.close();go('Mais');document.getElementById('equipment-catalog-settings')?.scrollIntoView({block:'start'});}));}
 function chooseCategory(){const {d,body}=dialog('Categorias');const list=el('div','cat-category-list');for(const [id,title] of cats)list.append(btn(title,()=>{filter=id;d.close();render();}));body.append(list);}
 function detail(entry){const it=entry.item,dd=it.catalogDetails||{},p=el('div','cat-inspect'),info=el('div','cat-inspect-info'),buttons=el('div','cat-inspect-buttons');p.append(pic(it,'cat-detail-image'),info,buttons);info.append(el('strong','',it.name),rarity(it),el('small','',weight(it)));if(dd.damage)info.append(el('small','','Dano '+dd.damage+(dd.damageType?' · '+dd.damageType:'')));if(admin&&!entry.published)info.append(el('small','cat-draft','Privado · DM'));buttons.append(btn('Ver ficha',()=>detailDialog(entry)));if(restricted(it))info.append(el('small','cat-draft',restriction(it)));if(admin){if(entry.id!==VYNE_ID)buttons.append(btn('Editar',()=>editor(entry)));buttons.append(btn('Atribuir',()=>assignDialog(entry),'cat-btn cat-primary'));}return p;}
-function detailDialog(entry){const {body}=dialog(entry.item.name),it=entry.item,dd=it.catalogDetails||{};body.append(pic(it,'cat-detail-image'),rarity(it),el('p','',it.type+' · '+weight(it)));if(restricted(it))body.append(el('p','',restriction(it)));if(it.notes)body.append(el('p','cat-description',it.notes));const bonus=it.bonus.map((v,i)=>v?attrs[i]+' '+(v>0?'+':'')+v:'').filter(Boolean);if(it.ac)bonus.push('CA '+(it.ac>0?'+':'')+it.ac);if(bonus.length)body.append(el('p','',bonus.join(' · ')));if(window.GrimorioFeatures?.avatar3d!==false&&admin&&dd.modelRef)body.append(el('p','','Referência 3D: '+dd.modelRef));}
+function detailDialog(entry){const {body}=dialog(entry.item.name),it=entry.item,dd=it.catalogDetails||{};body.append(pic(it,'cat-detail-image'),rarity(it),el('p','',it.type+' · '+weight(it)));if(restricted(it))body.append(el('p','',restriction(it)));if(cat(it)==='instruments')body.append(el('small','','Pode ser equipado na ficha. Animação visual ainda por integrar.'));if(it.notes)body.append(el('p','cat-description',it.notes));const bonus=it.bonus.map((v,i)=>v?attrs[i]+' '+(v>0?'+':'')+v:'').filter(Boolean);if(it.ac)bonus.push('CA '+(it.ac>0?'+':'')+it.ac);if(bonus.length)body.append(el('p','',bonus.join(' · ')));if(window.GrimorioFeatures?.avatar3d!==false&&admin&&dd.modelRef)body.append(el('p','','Referência 3D: '+dd.modelRef));}
 function settingsPanel(){const p=el('section','cat-settings');p.id='equipment-catalog-settings';p.append(el('h2','','Biblioteca de Equipamentos'),btn('Abrir biblioteca',()=>go('Equipamentos')));let chosen=read().layout;const opts=el('div','cat-style-options');for(const [id,t] of Object.entries(styles)){const l=el('label','cat-style-choice'),i=input('radio'),im=el('img');i.name='equipment-catalog-style';i.value=id;i.checked=chosen===id;i.onchange=()=>{if(i.checked)chosen=id;};im.src='motor-052/css/catalog-'+id+'-preview.webp';im.alt='Proposta aprovada '+t;im.loading='lazy';l.append(i,im,el('strong','',t));opts.append(l);}const msg=message(),b=btn('Guardar aspeto da biblioteca',()=>run(b,msg,()=>changeStyle(chosen),()=>{render();status('✓ Aspeto da biblioteca guardado');}));p.append(opts,b,msg);return p;}
 function renderCatalog(){const data=read(),root=el('div','grim-catalog cat-layout-'+data.layout),hero=el('div','cat-hero'),banner=el('div','cat-banner'),dm=btn(admin?'Gestão do DM · ativa':'Gestão do DM',adminDialog,'cat-dm');banner.setAttribute('role','img');banner.setAttribute('aria-label','Oficina e armaria ilustrada');hero.append(el('h2','','Biblioteca de Equipamentos'),banner,dm);root.append(hero);
- const controls=el('div','cat-controls'),search=input('search',query);search.placeholder='Pesquisar…';search.setAttribute('aria-label','Pesquisar equipamentos');controls.append(search);if(admin)controls.append(btn('+ Criar objeto',()=>editor(),'cat-btn cat-primary'));root.append(controls);const tabs=el('div','cat-tabs'),items=el('div','cat-items'),inspect=el('div','cat-inspect-wrap');root.append(tabs,items,inspect);
+ const controls=el('div','cat-controls'),search=input('search',query);search.placeholder='Pesquisar…';search.setAttribute('aria-label','Pesquisar equipamentos');controls.append(search);if(admin)controls.append(btn('+ Criar objeto',()=>editor(),'cat-btn cat-primary'));root.append(controls);
+ if(admin){const pack=el('div','cat-instrument-pack'),msg=message(),b=btn('+ Instrumentos base',()=>run(b,msg,addInstrumentPack,r=>{filter='instruments';query='';render();status(r.added?'✓ '+r.added+' instrumentos adicionados. Seleciona um e carrega em Atribuir.':'✓ Os instrumentos base já estão na biblioteca.');}));pack.append(b,msg);root.append(pack);}
+ const tabs=el('div','cat-tabs'),items=el('div','cat-items'),inspect=el('div','cat-inspect-wrap');root.append(tabs,items,inspect);
  function drawTabs(){tabs.replaceChildren();for(const [i,id] of ['all','weapons','armor','potions','more'].entries()){const active=id===filter||(id==='more'&&!['all','weapons','armor','potions'].includes(filter)),b=btn('',()=>{if(id==='more')chooseCategory();else{filter=id;drawTabs();draw();}},'cat-tab');const glyph=el('span','cat-tab-glyph');glyph.style.backgroundPosition=(i*25)+'% 0';b.append(glyph,el('span','',id==='more'?(active?cats.find(c=>c[0]===filter)?.[1]||'Mais':'Mais'):cats.find(c=>c[0]===id)[1]));b.setAttribute('aria-pressed',String(active));tabs.append(b);}}
  function draw(){items.replaceChildren();inspect.replaceChildren();const entries=availableEntries().filter(e=>(filter==='all'||cat(e.item)===filter)&&norm([e.item.name,e.item.type,e.item.rarity,e.item.notes].join(' ')).includes(norm(query)));if(!entries.some(e=>e.id===selected))selected=entries[0]?.id||null;
  for(const e of entries){const it=e.item,b=btn('',()=>{selected=e.id;draw();},'cat-item'),info=el('span','cat-item-info');b.setAttribute('aria-pressed',String(e.id===selected));info.append(el('strong','',it.name),rarity(it),el('small','cat-item-weight',weight(it)));if(admin&&!e.published)info.append(el('small','cat-draft','Privado'));b.append(pic(it),info);if(data.layout==='list')b.append(el('span','cat-chevron','›'));items.append(b);}
@@ -105,7 +127,7 @@ async function seedVyne(){
  if(!owned){const copy=makeCopy(entry,1),check=window.GrimorioCapacity?.checkAddition(c,-1,copy);if(check?.ok)mods.push([c,'items',[...c.items,copy]]);}
  return transact(mods);
 }
-window.GrimorioCatalog=Object.freeze({seedVyne,read,isAdmin,setAdmin,availableEntries,fromItem,normalize,put,remove,assign,changeStyle,renderCatalog});
+window.GrimorioCatalog=Object.freeze({seedVyne,read,isAdmin,setAdmin,availableEntries,fromItem,normalize,put,addInstrumentPack,remove,assign,changeStyle,renderCatalog});
 seedVyne().then(r=>{if(!r.ok)status(r.message);render();}).catch(e=>{status(e.message);render();});
 render();
 })();
