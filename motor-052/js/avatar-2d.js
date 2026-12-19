@@ -23,7 +23,7 @@ const supported=c=>!!profile(c);
 const outfits=c=>PROFILES[profile(c)]?.outfits||[];
 const outfitId=(c,v)=>outfits(c).find(x=>x[0]===v)?.[0]||outfits(c)[0]?.[0]||'bard';
 const rawPref=c=>{try{const p=JSON.parse(localStorage.getItem(key(c))||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}catch(_){return {};}};
-const pref=c=>{const p=rawPref(c);return {mode:window.GrimorioFeatures?.avatar3d===false?'2d':supported(c)&&(p.mode==='2d'||(p.mode!=='3d'&&profile(c)!=='elyndar'))?'2d':'3d',outfit:outfitId(c,p.outfit)};};
+const pref=c=>{const p=rawPref(c);return {mode:window.GrimorioFeatures?.avatar3d===false?'2d':supported(c)&&(p.mode==='2d'||(p.mode!=='3d'&&profile(c)!=='elyndar'))?'2d':'3d',outfit:outfitId(c,p.outfit),motion2d:profile(c)==='elyndar'&&p.motion2d!==false};};
 function setPref(c,updates){const p={...rawPref(c),...updates};p.outfit=outfitId(c,p.outfit);if(window.GrimorioFeatures?.avatar3d!==false)p.mode=p.mode==='2d'&&supported(c)?'2d':'3d';else if(Object.hasOwn(updates,'mode')){const old=rawPref(c);if(Object.hasOwn(old,'mode'))p.mode=old.mode;else delete p.mode;}if(profile(c))bindProfile(c,profile(c));try{localStorage.setItem(key(c),JSON.stringify(p));}catch(_){}return pref(c);}
 // Scene images are a feature of the illustrated wardrobe, not of the disabled 3D engine.
 function scenePreference(c){const old=c?.avatar3d||{},p=rawPref(c),scenes=window.GrimorioAvatarScenes;const mode=p.sceneMode??old.sceneMode;const scene=p.scene??old.scene;const bg=p.background??old.background;return {sceneMode:['race','class','manual'].includes(mode)?mode:'race',scene:typeof scene==='string'?scene:'elfica',background:scenes?.imageOK(bg)?bg:''};}
@@ -55,7 +55,11 @@ function actual(c){
 }
 function src(file){return ROOT+file;}
 function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
- const group=el('div','a2d-composition');group.setAttribute('role','img');
+ const motion=pref(c).motion2d;
+ const group=el('div','a2d-composition'+(motion?' a2d-live-elyndar':''));group.setAttribute('role','img');
+ if(motion){const now=typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
+  const delays={'--a2d-breathe-delay':-(now%5600)+'ms','--a2d-head-delay':-(now%10500)+'ms'};for(const [k,v] of Object.entries(delays)){if(group.style.setProperty)group.style.setProperty(k,v);else group.style[k]=v;}
+ }
  const info=demo?{layers:demo,unsupported:[]}:actual(c),names=[];
  const armor=info.layers.some(a=>a.id==='armor'&&a.slot==='body');
  const isSword=a=>['elf','shadow'].includes(a.id)&&['left','right'].includes(a.slot);
@@ -64,6 +68,9 @@ function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
  // The breastplate has its own fitted illustration for each underlying outfit,
  // rather than stretching one generic plate over different silhouettes.
  body.src=src('elyndar-'+(outfit==='swim'?'swim':'bard')+(armor?'-armor':'')+'.webp');body.dataset.armor=String(armor);group.append(body);
+ // A second view of the same original image, clipped to the head and softly
+ // blended at the neck. No new character art or independent weapon geometry.
+ if(motion){const head=el('img','a2d-head-motion');head.src=body.src;head.alt='';head.draggable=false;head.decoding='async';head.setAttribute('aria-hidden','true');group.append(head);}
  for(const a of info.layers){
   const asset=ASSET[a.id];if(!asset)continue;
   names.push((a.name||asset.name)+(a.generic?' (visual genérico)':''));
@@ -112,7 +119,7 @@ function open(c,{onClose}={}){
  if(!c||active)return;if(supported(c))bindProfile(c,profile(c));
  const focus=document.activeElement,dialog=el('dialog','grim-avatar-dialog grim-avatar2d-dialog grim-equipment-appearance');active=dialog;dialog.setAttribute('aria-label','Aparência de '+(c.name||'Personagem'));
  const header=el('div','av-top'),h=el('div','av-heading');h.append(el('small','','EQUIPAMENTO'),el('h2','',c.name||'Personagem'));header.append(h,btn('Fechar ×',()=>dialog.close(),'av-button av-close'));
- const stage=el('div','av-stage a2d-stage'),controls=el('div','av-controls'),desc=el('p','av-notice'),modelBox=el('div','av-config-block'),attireBox=el('div','av-config-block'),sceneBox=el('div','av-config-block');
+ const stage=el('div','av-stage a2d-stage'),controls=el('div','av-controls'),desc=el('p','av-notice'),modelBox=el('div','av-config-block'),attireBox=el('div','av-config-block'),sceneBox=el('div','av-config-block'),motionBox=el('div','av-config-block a2d-motion-settings');
  const modelName=el('select','av-select');modelName.setAttribute('aria-label','Ilustração da personagem');
  const opt=(s,v,label)=>{const o=el('option','',label);o.value=v;s.append(o);};opt(modelName,'','Selecionar ilustração…');for(const id of Object.keys(PROFILES))opt(modelName,id,id==='elyndar'?'Elyndar':id==='vyne'?'Maga Vyne':'Barril Pilus');modelName.value=profile(c)||'';
  modelBox.append(el('h3','','Ilustração'),el('p','av-notice','Escolhe uma ilustração disponível para mostrar os equipamentos.'),modelName);
@@ -120,10 +127,12 @@ function open(c,{onClose}={}){
  sceneBox.append(el('h3','','Cenário'),sceneSelect);
  sceneSelect.onchange=()=>{const v=sceneSelect.value;setPref(c,['race','class'].includes(v)?{sceneMode:v}:{sceneMode:'manual',scene:v});draw();};
  modelName.onchange=()=>{const id=modelName.value;if(!PROFILES[id])return;bindProfile(c,id);setPref(c,{outfit:PROFILES[id].outfits[0][0]});draw();};
- controls.append(desc,modelBox,attireBox,sceneBox);dialog.append(header,stage,controls);
+ controls.append(desc,motionBox,modelBox,attireBox,sceneBox);dialog.append(header,stage,controls);
  function draw(){
   const id=profile(c),p=pref(c);applyScene(stage,c);desc.textContent=mount(stage,c,{outfit:p.outfit}).text;
   modelBox.hidden=!!id;attireBox.hidden=!id;attireBox.replaceChildren();
+  motionBox.hidden=id!=='elyndar';motionBox.replaceChildren();
+  if(id==='elyndar'){const move=btn(p.motion2d?'Movimento: ligado':'Movimento: desligado',()=>{setPref(c,{motion2d:!p.motion2d});draw();});move.setAttribute('aria-pressed',String(p.motion2d));move.setAttribute('aria-label',p.motion2d?'Desativar movimento do Elyndar':'Ativar movimento do Elyndar');motionBox.append(el('h3','','Movimento'),move,el('small','av-notice','Movimentos discretos. O cenário e o equipamento mantêm-se.'))}
   if(id){const choices=el('div','a2d-choice');for(const [v,label] of outfits(c)){const b=btn(label,()=>{setPref(c,{outfit:v});draw();});b.setAttribute('aria-pressed',String(p.outfit===v));choices.append(b);}attireBox.append(el('h3','','Traje visual'),el('p','av-notice','Não altera o equipamento da ficha.'),choices);}
  }
  dialog.addEventListener('close',()=>{dialog.remove();active=null;try{onClose?.();}finally{focus?.focus?.({preventScroll:true});}},{once:true});
