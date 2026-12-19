@@ -581,3 +581,6 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
 .grim-equipment-appearance .a2d-stage .gear-preview-message{padding:20px;text-align:center}
 .grim-equipment-appearance .av-config-block[hidden]{display:none!important}
 .grim-equipment-appearance .av-config-block .av-select{width:100%}
+
+/* Independent underwear slot, outside the two fixed equipment columns. */
+.grim-gear-dialog .gear-underwear-slot .gear-slot{flex-direction:row;gap:8px;min-height:44px;padding:5px 9px;justify-content:flex-start}.grim-gear-dialog .gear-underwear-slot .gear-slot-value{margin-left:auto;max-width:48%}.grim-gear-dialog .gear-underwear-icon{background-image:none!important;display:grid;place-items:center;font-size:23px;width:32px!important;height:32px!important}.grim-gear-dialog .gear-underwear-slot .gear-slot-label{font-size:clamp(11px,3vw,14px)}
