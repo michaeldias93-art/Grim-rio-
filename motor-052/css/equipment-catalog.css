@@ -100,3 +100,9 @@ html.grim-catalog-list,.cat-layout-list{--cat-bg:#11091b;--cat-panel:#21112e;--c
 .grim-catalog .cat-instrument-pack{display:flex;flex-direction:column;gap:4px}
 .grim-catalog .cat-instrument-pack .cat-message:empty{display:none}
 .grim-catalog .cat-instrument-pack .cat-btn{width:100%}
+
+.cat-quick-instrument{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px;border:1px solid var(--cat-edge);border-radius:8px}
+.cat-quick-instrument .cat-pic{width:46px;height:46px}
+.cat-quick-instrument small{display:block}
+.cat-quick-instrument .cat-btn{width:auto}
+.cat-quick-instrument .cat-btn:disabled{opacity:.64}
