@@ -106,3 +106,5 @@ html.grim-catalog-list,.cat-layout-list{--cat-bg:#11091b;--cat-panel:#21112e;--c
 .cat-quick-instrument small{display:block}
 .cat-quick-instrument .cat-btn{width:auto}
 .cat-quick-instrument .cat-btn:disabled{opacity:.64}
+
+.cat-pack-sets{display:grid;gap:8px}.cat-quick-instrument.cat-pack-set{grid-template-columns:minmax(0,1fr) auto}.cat-pack-set small{overflow-wrap:anywhere}

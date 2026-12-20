@@ -646,3 +646,11 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
  @keyframes a2d-instrument-frames{0%{left:0}25%{left:-100%}50%{left:-200%}75%{left:-100%}100%{left:0}}
 }
 .grim-gear-dialog .gear-instruments{font-size:clamp(11px,3vw,15px);padding:8px 4px;width:100%}
+
+/* Modular Elyndar: independent art layers, no fake hand replacement or animation. */
+.a2d-modular .a2d-modular-sword{position:absolute;z-index:0;object-fit:fill!important}
+.a2d-modular .a2d-body{z-index:1;clip-path:none;animation:none}
+.a2d-modular .a2d-modular-vest{z-index:2;left:32%;top:14.1%;width:36%;height:30%;object-fit:fill!important}
+
+/* 3/4 illustrated paper-doll renderer. Drawn once per equipment change. */
+.a2d-rig23 canvas.a2d-modular-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;object-fit:contain}
