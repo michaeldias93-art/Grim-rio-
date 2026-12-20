@@ -54,13 +54,48 @@ function actual(c){
  return {layers:result,unsupported,underwearName};
 }
 function src(file){return ROOT+file;}
-function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
- const motion=pref(c).motion2d;
+// Sprite sheet rows are authored for the bard costume and both hands.
+const INSTRUMENT_POSES=[
+ {key:'lute',name:'Alaúde',pattern:/\balaude\b/,sheet:'music',row:0,pace:1.28},
+ {key:'guitar',name:'Guitarra',pattern:/\bguitarra\b/,sheet:'music',row:1,pace:1.12},
+ {key:'harp',name:'Harpa portátil',pattern:/\bharpa\b/,sheet:'music',row:2,pace:1.72},
+ {key:'flute',name:'Flauta',pattern:/\bflauta\b/,sheet:'wind',row:0,pace:2.4},
+ {key:'violin',name:'Violino',pattern:/\bviolino\b/,sheet:'wind',row:1,pace:1.44},
+ {key:'tambourine',name:'Pandeireta',pattern:/\bpandeireta\b/,sheet:'wind',row:2,pace:1.2}
+];
+function instrumentPose(c){
+ const state=window.GrimorioEquipment?.layout(c);
+ if(!state)return null;
+ const i=state.slots.right;
+ if(i===undefined||state.slots.left!==i||state.assignments.get(i)!=='both')return null;
+ const it=c.items[i],n=norm(it.name);
+ if(norm(it.type)!=='instrumento'&&window.GrimorioInventory?.autoCategory(it)!=='instruments')return null;
+ const p=INSTRUMENT_POSES.find(x=>it.gearCatalogId==='starter-instrument-'+x.key+'-v1'||x.pattern.test(n));
+ return p?{...p,item:it,index:i,hasArmor:state.slots.body!==undefined,generic:n!==norm(p.name)}:null;
+}
+function mountInstrument(stage,c,pose,info,motion){
+ const group=el('div','a2d-composition a2d-profile-elyndar a2d-instrument-pose'+(motion?' a2d-instrument-live':''));
+ group.dataset.pose=pose.key;group.setAttribute('role','img');
+ const viewport=el('div','a2d-instrument-window'),sheet=el('img','a2d-instrument-sheet');
+ sheet.src=src('elyndar-'+pose.sheet+'.webp');sheet.style.top=(-100*pose.row)+'%';sheet.style.animationDuration=pose.pace+'s';
+ sheet.alt='';sheet.draggable=false;sheet.decoding='async';viewport.append(sheet);group.append(viewport);
+ const name=pose.item.name+(pose.generic?' (visual genérico)':'');
+ group.setAttribute('aria-label',(c.name||'Personagem')+' · a tocar '+name);stage.replaceChildren(group);
+ // Never hide other real equipment silently: the neutral renderer lists unsupported articles.
+ const missing=[...info.unsupported];const i=missing.indexOf(pose.item.name);if(i>=0)missing.splice(i,1);
+ sheet.onerror=()=>{if(group.isConnected){mountElyndar(stage,c,{outfit:'bard',disableInstrument:true});const warn=el('p','gear-preview-message','Não foi possível carregar a pose musical.');stage.append(warn);}};
+ return {text:'Pose automática: '+name+(motion?' · movimento ligado':' · movimento desligado')+(info.underwearName?' · '+info.underwearName+' (sob o traje)':'')+(missing.length?' · Sem imagem 2D: '+missing.join(', '):''),count:1,pose:pose.key};
+}
+function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null,disableInstrument=false}={}){
+ const motion=pref(c).motion2d,info=demo?{layers:demo,unsupported:[]}:actual(c),names=[];
+ const pose=demo||disableInstrument?null:instrumentPose(c);
+ // Costume-specific full-body sprites cannot honestly render unprepared armor or clothes.
+ if(pose&&outfit==='bard'&&!pose.hasArmor&&!info.layers.length)return mountInstrument(stage,c,pose,info,motion);
+ const poseNote=pose?' · Pose musical requer traje de bardo e tronco sem armadura.':'';
  const group=el('div','a2d-composition a2d-profile-elyndar'+(motion?' a2d-live-elyndar':''));group.setAttribute('role','img');
  if(motion){const now=typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
   const delays={'--a2d-breathe-delay':-(now%5600)+'ms','--a2d-head-delay':-(now%10500)+'ms','--a2d-arm-right-delay':-(now%4600)+'ms','--a2d-arm-left-delay':-((now+1250)%4600)+'ms'};for(const [k,v] of Object.entries(delays)){if(group.style.setProperty)group.style.setProperty(k,v);else group.style[k]=v;}
  }
- const info=demo?{layers:demo,unsupported:[]}:actual(c),names=[];
  const armor=info.layers.some(a=>a.id==='armor'&&a.slot==='body');
  const isSword=a=>['elf','shadow'].includes(a.id)&&['left','right'].includes(a.slot);
  const held=new Set(info.layers.filter(isSword).map(a=>a.slot));
@@ -82,10 +117,10 @@ function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null}={}){
  }
  // Closed fingers are drawn OVER the weapon handle. The neutral hands are
  // clipped out only for the corresponding occupied sword slot.
- for(const slot of held){const grip=el('img','a2d-grip a2d-grip-'+slot);grip.src=src('grip.webp');grip.alt='';grip.draggable=false;grip.decoding='async';grip.dataset.hand=slot;(arms[slot]||group).append(grip);}
+ for(const slot of held){const grip=el('img','a2d-grip a2d-grip-'+slot);grip.src=src('elyndar-grip-v2.webp');grip.alt='';grip.draggable=false;grip.decoding='async';grip.dataset.hand=slot;(arms[slot]||group).append(grip);}
  group.setAttribute('aria-label',(c.name||'Personagem')+' · '+(outfit==='swim'?'Fato de banho':'Traje de bardo')+(names.length?' · '+names.join(', '):''));
  stage.replaceChildren(group);
- return {text: (names.length?'Visível: '+names.join(' · '):'Sem equipamento visual aplicado.')+(info.underwearName?' · '+info.underwearName+' (sob o traje)':'')+(info.unsupported.length?' · Sem imagem 2D: '+info.unsupported.join(', '):''), count:names.length};
+ return {text: (names.length?'Visível: '+names.join(' · '):'Sem equipamento visual aplicado.')+(info.underwearName?' · '+info.underwearName+' (sob o traje)':'')+(info.unsupported.length?' · Sem imagem 2D: '+info.unsupported.join(', '):'')+poseNote, count:names.length};
 }
 
 function mount(stage,c,{outfit=pref(c).outfit,demo=null}={}){
@@ -135,7 +170,7 @@ function open(c,{onClose}={}){
   const id=profile(c),p=pref(c);applyScene(stage,c);desc.textContent=mount(stage,c,{outfit:p.outfit}).text;
   modelBox.hidden=!!id;attireBox.hidden=!id;attireBox.replaceChildren();
   motionBox.hidden=id!=='elyndar';motionBox.replaceChildren();
-  if(id==='elyndar'){const move=btn(p.motion2d?'Movimento: ligado':'Movimento: desligado',()=>{setPref(c,{motion2d:!p.motion2d});draw();});move.setAttribute('aria-pressed',String(p.motion2d));move.setAttribute('aria-label',p.motion2d?'Desativar movimento do Elyndar':'Ativar movimento do Elyndar');motionBox.append(el('h3','','Movimento'),move,el('small','av-notice','Repouso, cabeça e antebraço com espada. O cenário e o equipamento mantêm-se.'))}
+  if(id==='elyndar'){const move=btn(p.motion2d?'Movimento: ligado':'Movimento: desligado',()=>{setPref(c,{motion2d:!p.motion2d});draw();});move.setAttribute('aria-pressed',String(p.motion2d));move.setAttribute('aria-label',p.motion2d?'Desativar movimento do Elyndar':'Ativar movimento do Elyndar');motionBox.append(el('h3','','Movimento'),move,el('small','av-notice','Repouso, cabeça, antebraço com espada e poses musicais automáticas. As poses musicais usam o traje de bardo sem armadura.'))}
   if(id){const choices=el('div','a2d-choice');for(const [v,label] of outfits(c)){const b=btn(label,()=>{setPref(c,{outfit:v});draw();});b.setAttribute('aria-pressed',String(p.outfit===v));choices.append(b);}attireBox.append(el('h3','','Traje visual'),el('p','av-notice','Não altera o equipamento da ficha.'),choices);}
  }
  dialog.addEventListener('close',()=>{dialog.remove();active=null;try{onClose?.();}finally{focus?.focus?.({preventScroll:true});}},{once:true});

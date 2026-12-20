@@ -130,13 +130,16 @@ function open(c){
  },'gear-btn gear-appearance');previewBtn.setAttribute('aria-label','Ver aparência de '+(c.name||'personagem'));
  stage.setAttribute('role','button');stage.setAttribute('aria-label','Ver aparência e trajes');stage.tabIndex=0;stage.onclick=()=>previewBtn.onclick();stage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();previewBtn.onclick();}};
  const modelNote=el('small','gear-model-note',''),underwear=el('div','gear-underwear-slot');centre.append(stage,previewBtn);if(modeSwitch)centre.append(modeSwitch);centre.append(modelNote);
+ const instrumentBtn=btn('+ Instrumentos',()=>{if(!working&&!closed)window.GrimorioCatalog?.openInstruments(c,()=>{render();renderApp();});},'gear-btn gear-instruments');
+ if(window.GrimorioCatalog?.openInstruments)centre.append(instrumentBtn);
  board.append(l,centre,r);
  const action=el('div','gear-action'), metrics=el('div','gear-metrics'),stats=el('div','gear-stats'),selectedTitle=el('h3','','Escolhe uma posição'),search=el('input','gear-search');search.type='search';search.placeholder='Pesquisar equipamento…';search.setAttribute('aria-label','Pesquisar equipamento compatível');
  const carry=el('div','gear-capacity');
  const results=el('div','gear-results'),extras=el('details','gear-extras'),msg=el('p','gear-message');msg.setAttribute('role','status');
+ const catalogBtn=btn('Biblioteca de Equipamentos',()=>{if(working)return;d.close();go('Equipamentos');window.scrollTo(0,0);},'gear-btn gear-catalog');
  const inventory=btn('Abrir inventário',()=>{if(working)return;d.close();go('Inventário');window.scrollTo(0,0);},'gear-btn gear-inventory');
  const hint=el('p','gear-hint','Toca num espaço para escolher ou retirar um artigo.');
- action.append(underwear,metrics,stats,carry,selectedTitle,hint,search,results,extras,inventory,msg);d.append(heading,board,action);
+ action.append(underwear,metrics,stats,carry,selectedTitle,hint,search,results,extras,inventory,catalogBtn,msg);d.append(heading,board,action);
  let selected='',working=false,closed=false,viewer=null,previewToken=0;
  function safeCalc(){try{return calc(c);}catch(_){return {};}}
  function disposePreview(){previewToken++;viewer?.dispose();viewer=null;stage.replaceChildren();}
@@ -165,14 +168,14 @@ function open(c){
    if(p.preset==='importado'){viewer.zoom(1.40);modelNote.textContent=glb.equipmentText(viewer.getEquipment?.(),true);}else{viewer.zoom(1.06);modelNote.textContent='Traje base · a ligação ao equipamento requer um GLB compatível.';}
   }catch(_){if(!closed&&token===previewToken)fallback();}
  }
- function setWorking(v){working=v;close.disabled=v;previewBtn.disabled=v;if(modeSwitch)modeSwitch.disabled=v;inventory.disabled=v;search.disabled=v;stage.setAttribute('aria-disabled',String(v));for(const b of d.querySelectorAll('.gear-slot,.gear-item-action'))b.disabled=v;}
+ function setWorking(v){working=v;close.disabled=v;previewBtn.disabled=v;if(modeSwitch)modeSwitch.disabled=v;inventory.disabled=v;catalogBtn.disabled=v;instrumentBtn.disabled=v;search.disabled=v;stage.setAttribute('aria-disabled',String(v));for(const b of d.querySelectorAll('.gear-slot,.gear-item-action'))b.disabled=v;}
  async function apply(index,mode){if(working)return;setWorking(true);try{const out=await change(c,index,selected,mode==='remove');msg.textContent=out.message;msg.classList.toggle('gear-error',!out.ok);if(out.ok){render();if(enable3d&&viewer?.setEquipment){const p=window.GrimorioAvatar.preference(c);modelNote.textContent=window.GrimorioGLB.equipmentText(viewer.setEquipment(c,p.anchors),true);}else startPreview();}}finally{setWorking(false);}}
  function choose(s){if(working)return;selected=s;search.value='';msg.textContent='';drawSlots();drawItems();selectedTitle.scrollIntoView?.({block:'nearest',behavior:'instant'});}
  function drawSlots(){
   const {slots,assignments}=layout(c);l.replaceChildren();r.replaceChildren();underwear.replaceChildren();
   for(const s of SLOTS){const i=slots[s.id],it=i===undefined?null:c.items[i],b=btn('',()=>choose(s.id),'gear-slot'+(it?' gear-filled':''));
    b.dataset.slot=s.id;b.setAttribute('aria-pressed',String(selected===s.id));b.setAttribute('aria-label',s.label+': '+(it?.name||'Vazio'));b.title=s.label+': '+(it?.name||'Vazio');b.disabled=working;
-   b.append(icon(it,s.id),el('span','gear-slot-label',s.label),el('small','gear-slot-value',it?(assignments.get(i)==='both'?'Duas mãos':it.name):'Vazio'));(s.side==='extra'?underwear:s.side==='left'?l:r).append(b);
+   b.append(icon(it,s.id),el('span','gear-slot-label',s.label),el('small','gear-slot-value',it?(assignments.get(i)==='both'&&s.id==='left'?'Duas mãos':it.name):'Vazio'));(s.side==='extra'?underwear:s.side==='left'?l:r).append(b);
   }
   metrics.replaceChildren();const count=c.items.filter(active).length;metrics.append(el('span','',count+' equipado'+(count===1?'':'s')),el('span','',c.items.filter(x=>Number(x.qty)>0).length+' tipos de artigo'));
   const v=safeCalc(),x=[];if(Number.isFinite(v.ac))x.push('CA '+v.ac);if(Array.isArray(v.scores)&&Number.isFinite(v.scores[0]))x.push('FOR '+v.scores[0]);stats.textContent=x.join('  ·  ');
