@@ -77,11 +77,10 @@ const picture=v=>typeof v==='string'&&/^data:image\/(jpe?g|png|webp);base64,[A-Z
 function iconIndex(it,slot){const k=kind(it),n=normal(it?.name);if(k==='both'&&/\b(arco|besta|bow)\b/.test(n))return 13;if(k==='weapon'||k==='both'||['right','left'].includes(k)){if(/\b(cajado|staff|varinha)\b/.test(n))return 14;if(/\b(adaga|dagger)\b/.test(n))return 15;if(/\b(escudo|shield|broquel)\b/.test(n)||it?.type==='Escudo')return 9;return 8;}return byId[slot]?.icon??12;}
 function icon(it,slot){
  const p=el('span','gear-icon'+(it?'':' gear-icon-empty'));p.setAttribute('aria-hidden','true');
- if(it&&picture(it.image)){const im=el('img');im.src=it.image;im.alt='';im.loading='lazy';p.append(im);}
- else if(it&&window.GrimorioAvatar2D?.itemArt(it,slot)){const im=el('img');im.src=window.GrimorioAvatar2D.itemArt(it,slot);im.alt='';im.loading='lazy';p.append(im);}
- else if(it&&window.GrimorioInventory?.autoCategory(it)==='instruments'){p.className+=' gear-instrument-icon';p.textContent='♪';}
- else if(slot==='underwear'){p.className+=' gear-underwear-icon';p.textContent='🩲';}
- else {const v=it?iconIndex(it,slot):byId[slot]?.icon??12;p.style.backgroundPosition=(v%4*100/3)+'% '+(Math.floor(v/4)*100/3)+'%';}
+ const v=it?iconIndex(it,slot):byId[slot]?.icon??12;
+ const fallback=()=>{p.className=p.className.replace(/ gear-item-art/g,'');p.replaceChildren();if(it&&window.GrimorioInventory?.autoCategory(it)==='instruments'){p.className+=' gear-instrument-icon';p.textContent='♪';}else if(slot==='underwear'){p.className+=' gear-underwear-icon';p.textContent='🩲';}else p.style.backgroundPosition=(v%4*100/3)+'% '+(Math.floor(v/4)*100/3)+'%';};
+ const art=it&&(picture(it.image)?it.image:window.GrimorioAvatar2D?.itemArt(it,slot));
+ if(art){p.className+=' gear-item-art';const im=el('img');im.src=art;im.alt='';im.loading='lazy';im.onerror=fallback;p.append(im);}else fallback();
  return p;
 }
 function effect(it,on){try{let k=kind(it);const cat=normal(it?.type),n=normal(it?.name);let fx=cat==='escudo'||/\b(escudo|shield|broquel)\b/.test(n)?'shield':cat==='instrumento'?'accessory':cat==='arma'||k==='weapon'||k==='both'?'sword':cat==='armadura'||['body','head','shoulders','gloves','legs','feet'].includes(k)?'armor':'accessory';window.GrimorioEquipmentAudio?.(fx+(on?'':'Off'),it);}catch(_){}}

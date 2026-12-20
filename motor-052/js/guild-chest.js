@@ -70,11 +70,11 @@ const categoriesFor=d=>d.categories.map(c=>[c.id,c.name]);
 const artMap={'weapons':0,'potions':1,'food':2,'books':4,'treasure':5};
 const tabsMap={all:6,weapons:7,food:8,potions:9,more:10};
 const glyph=(i,mode,cls='chest-icon')=>{const n=el('span',cls+' chest-art chest-art-'+mode);n.style.backgroundPosition=(i%4*100/3)+'% '+(Math.floor(i/4)*50)+'%';n.setAttribute('aria-hidden','true');return n;};
-function picture(d,it,cat,cls='chest-picture',tab=false){const src=imageOK(it?.image)?it.image:imageOK(cat?.image)?cat.image:null;
- if(src){const p=el('span',cls+' chest-custom-image'),im=el('img');im.src=src;im.alt='';im.loading='lazy';p.append(im);return p;}
+function picture(d,it,cat,cls='chest-picture',tab=false,skipImage=false){const art=it&&window.GrimorioAvatar2D?.itemArt(it),weapon=it&&(window.GrimorioInventory?.autoCategory(it)==='weapons'||norm(it.type)==='arma');const src=skipImage?null:imageOK(it?.image)?it.image:art||(!weapon&&imageOK(cat?.image)?cat.image:null);
+ if(src){const p=el('span',cls+' chest-custom-image'+(art&&!imageOK(it?.image)?' chest-item-art':'')),im=el('img');im.src=src;im.alt='';im.loading='lazy';im.onerror=()=>{const f=picture(d,it,cat,cls,tab,true);p.replaceChildren();p.className=f.className;p.style.backgroundPosition=f.style.backgroundPosition;};p.append(im);return p;}
  let i=tab?tabsMap[cat?.id]:artMap[cat?.id],code=cat?.icon||'i11';
  if(tab&&cat?.icon&&cat.icon!==defaults.find(c=>c.id===cat.id)?.icon)i=undefined;
- if(it){const kind=window.GrimorioEquipment?.kind(it),name=norm(it.name);if(kind==='left'||norm(it.type)==='escudo')i=3;else if(kind==='both'&&/\b(arco|besta)\b/.test(name)){i=undefined;code='g13';}else if(/\b(adaga|faca)\b/.test(name)&&cat?.id==='weapons'){i=undefined;code='g15';}else if(/\b(cajado|varinha)\b/.test(name)&&cat?.id==='weapons'){i=undefined;code='g14';}}
+ if(it){const kind=window.GrimorioEquipment?.kind(it),name=norm(it.name);if(weapon){i=undefined;code='g8';}if(norm(it.type)==='escudo'||/\b(escudo|broquel|shield)\b/.test(name))i=3;else if(kind==='both'&&/\b(arco|besta)\b/.test(name)){i=undefined;code='g13';}else if(/\b(adaga|faca)\b/.test(name)&&weapon){i=undefined;code='g15';}else if(/\b(cajado|varinha)\b/.test(name)&&weapon){i=undefined;code='g14';}}
  if(i!==undefined)return glyph(i,d.layout,cls);
  const p=el('span',cls+' chest-fallback '+(code.startsWith('g')?'chest-gear-icon':'chest-category-icon'));const x=/^[gi](?:[0-9]|1[0-5])$/.test(code)?Number(code.slice(1)):11;p.style.backgroundPosition=(x%4*100/3)+'% '+(Math.floor(x/4)*100/3)+'%';p.setAttribute('aria-hidden','true');return p;}
 function iconText(b,s){const old=b.textContent;b.textContent='';b.append(el('span','chest-action-icon',s),el('span','',old));return b;}

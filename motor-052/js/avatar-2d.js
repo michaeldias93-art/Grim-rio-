@@ -225,6 +225,18 @@ function open(c,{onClose}={}){
  dialog.addEventListener('close',()=>{dialog.remove();active=null;try{onClose?.();}finally{focus?.focus?.({preventScroll:true});}},{once:true});
  document.body.append(dialog);dialog.showModal();draw();
 }
-function itemArt(it,slot){const v=visual(it,slot||((norm(it?.type)==='arma')?'right':it?.gearKind));return v&&WEAPONS25.includes(v.id)&&!v.generic?src(ASSET[v.id].file):null;}
+function itemArt(it,slot){
+ if(!it)return null;
+ const kind=window.GrimorioEquipment?.kind(it)||it.gearKind, type=norm(it.type),name=norm(it.name);
+ const pos=slot||(['weapon','both','right'].includes(kind)||type==='arma'?'right':kind==='left'||type==='escudo'?'left':kind);
+ const v=visual(it,pos);
+ if(v&&!v.generic&&Object.hasOwn(CLOTHING25,v.id))return src('icon-'+v.id+'.webp');
+ if(v&&!v.generic&&WEAPONS25.includes(v.id))return src('icon-'+v.id+'.webp');
+ if(v&&!v.generic&&Object.hasOwn(ASSET,v.id))return src(ASSET[v.id].file);
+ // Catalog entries have no gearCatalogId of their own; recognize exact names with matching categories.
+ const clothing=Object.keys(CLOTHING25).find(id=>norm(CLOTHING25[id].name)===name&&CLOTHING25[id].slot===pos);
+ if(clothing)return src('icon-'+clothing+'.webp');
+ return null;
+}
 window.GrimorioAvatar2D=Object.freeze({itemArt,supported,profile,bindProfile,outfits,pref,setPref,scenePreference,scene,applyScene,getFit,actual,mount,open});
 })();
