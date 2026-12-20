@@ -5,7 +5,7 @@ const ROOT='motor-052/css/avatar2d-';
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 // The player chooses equipment; each illustrated wardrobe provides its own ready-to-wear variants.
 const PROFILES={
- elyndar:{names:['elyndar'],outfits:[['bard','Traje de bardo'],['swim','Fato de banho']]},
+ elyndar:{names:['elyndar'],outfits:[['modular','Equipamento real'],['bard','Traje de bardo original']]},
  vyne:{names:['vyne','maga vyne','a maga vyne'],outfits:[['mage','Traje de maga'],['swim','Fato de banho'],['bikini','Biquíni']]},
  barril:{names:['barril','barril pilus','bruxo barril','bruxo barril pilus','o bruxo barril'],outfits:[['warlock','Traje de bruxo'],['swim','Calções de banho']]}
 };
@@ -23,7 +23,7 @@ const supported=c=>!!profile(c);
 const outfits=c=>PROFILES[profile(c)]?.outfits||[];
 const outfitId=(c,v)=>outfits(c).find(x=>x[0]===v)?.[0]||outfits(c)[0]?.[0]||'bard';
 const rawPref=c=>{try{const p=JSON.parse(localStorage.getItem(key(c))||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}catch(_){return {};}};
-const pref=c=>{const p=rawPref(c);return {mode:window.GrimorioFeatures?.avatar3d===false?'2d':supported(c)&&(p.mode==='2d'||(p.mode!=='3d'&&profile(c)!=='elyndar'))?'2d':'3d',outfit:outfitId(c,p.outfit),motion2d:profile(c)==='elyndar'&&p.motion2d!==false};};
+const pref=c=>{const p=rawPref(c);return {mode:window.GrimorioFeatures?.avatar3d===false?'2d':supported(c)&&(p.mode==='2d'||(p.mode!=='3d'&&profile(c)!=='elyndar'))?'2d':'3d',outfit:outfitId(c,p.outfit),motion2d:false};};
 function setPref(c,updates){const p={...rawPref(c),...updates};p.outfit=outfitId(c,p.outfit);if(window.GrimorioFeatures?.avatar3d!==false)p.mode=p.mode==='2d'&&supported(c)?'2d':'3d';else if(Object.hasOwn(updates,'mode')){const old=rawPref(c);if(Object.hasOwn(old,'mode'))p.mode=old.mode;else delete p.mode;}if(profile(c))bindProfile(c,profile(c));try{localStorage.setItem(key(c),JSON.stringify(p));}catch(_){}return pref(c);}
 // Scene images are a feature of the illustrated wardrobe, not of the disabled 3D engine.
 function scenePreference(c){const old=c?.avatar3d||{},p=rawPref(c),scenes=window.GrimorioAvatarScenes;const mode=p.sceneMode??old.sceneMode;const scene=p.scene??old.scene;const bg=p.background??old.background;return {sceneMode:['race','class','manual'].includes(mode)?mode:'race',scene:typeof scene==='string'?scene:'elfica',background:scenes?.imageOK(bg)?bg:''};}
@@ -32,9 +32,16 @@ function applyScene(stage,c,{shade=false}={}){const bg=scene(c);stage.style.back
 function getFit(c,outfit,variant='grip'){return RIGS[profile(c)+'-'+outfit]?.[variant]||null;}
 const el=(tag,cls='',str='')=>{const e=document.createElement(tag);if(cls)e.className=cls;if(str)e.textContent=str;return e;};
 const btn=(str,fn,cls='av-button')=>{const e=el('button',cls,str);e.type='button';e.onclick=fn;return e;};
-const ASSET={elf:{name:'Espada élfica',file:'sword-elf.webp'},shadow:{name:'Espada das Sombras',file:'sword-shadow.webp'},shield:{name:'Escudo da Guilda',file:'shield.webp'},armor:{name:'Peitoral de aço',file:'armor.webp'}};
+const ASSET={elf:{name:'Espada élfica',file:'sword-elf.webp'},shadow:{name:'Espada das Sombras',file:'sword-shadow.webp'},rapier:{name:'Rapieira da Lua',file:'weapon-rapier.webp'},dagger:{name:'Adaga da Aurora',file:'weapon-dagger.webp'},mace:{name:'Maça leve de bronze',file:'weapon-mace.webp'},shield:{name:'Escudo da Guilda',file:'shield.webp'},armor:{name:'Peitoral de aço',file:'armor.webp'}};
+const CLOTHING25={"vest":{"name":"Colete de bardo","slot":"body","file":"elyndar-fitted24-vest.webp"},"ranger":{"name":"Colete de explorador","slot":"body","file":"elyndar-fitted25-ranger.webp"},"duelist":{"name":"Gibão de duelista","slot":"body","file":"elyndar-fitted25-duelist.webp"},"court":{"name":"Colete de cortesão","slot":"body","file":"elyndar-fitted25-court.webp"},"leather":{"name":"Gibão de couro leve","slot":"body","file":"elyndar-fitted25-leather.webp"},"pants":{"name":"Calças de bardo","slot":"legs","file":"elyndar-fitted24-pants.webp"},"pants-dark":{"name":"Calças de carvão","slot":"legs","file":"elyndar-fitted25-pants-dark.webp"},"pants-sand":{"name":"Calças de viagem","slot":"legs","file":"elyndar-fitted25-pants-sand.webp"},"boots":{"name":"Botas de bardo","slot":"feet","file":"elyndar-fitted24-boots.webp"},"boots-dark":{"name":"Botas negras","slot":"feet","file":"elyndar-fitted25-boots-dark.webp"},"boots-tan":{"name":"Botas de viagem","slot":"feet","file":"elyndar-fitted25-boots-tan.webp"}};
+const WEAPONS25=["elf","shadow","rapier","dagger","mace"];
+const modularKey=it=>String(it?.gearCatalogId||'').match(/^modular-elyndar-(.+)-v1$/)?.[1];
 function visual(it,slot){
  const name=norm(it?.name),type=norm(it?.type);
+ const key=modularKey(it);const outfit=Object.keys(CLOTHING25).find(id=>CLOTHING25[id].slot===slot&&(key===id||name===norm(CLOTHING25[id].name)));
+ if(outfit)return {id:outfit,generic:false};
+ if((slot==='left'||slot==='right')&&WEAPONS25.includes(key))return {id:key,generic:false};
+ if(slot==='left'||slot==='right'){for(const id of ['rapier','dagger','mace'])if(name===norm(ASSET[id].name))return {id,generic:false};}
  if(slot==='body'&&(type==='armadura'||/armadura|peitoral|couraca/.test(name)))return {id:'armor',generic:!(/peitoral de aco/.test(name))};
  if(slot==='left'||slot==='right'){
   if(type==='escudo'||/escudo|broquel/.test(name))return {id:'shield',generic:!name.includes('guilda')};
@@ -48,7 +55,7 @@ function actual(c){
  for(const [index,slot] of state.assignments){
   const it=c.items[index],v=visual(it,slot);
   if(slot==='underwear'&&it.specialItem==='vyne-underwear'){underwearName=it.name;continue;} // Under a costume; no separate illustrated layer yet.
-  if(v&&!(v.id==='armor'&&v.generic&&profile(c)!=='elyndar'))result.push({...v,slot,name:it.name});else unsupported.push(it.name||'Objeto sem nome');
+  if(v&&!((Object.hasOwn(CLOTHING25,v.id)||['rapier','dagger','mace'].includes(v.id))&&profile(c)!=='elyndar')&&!(v.id==='armor'&&v.generic&&profile(c)!=='elyndar'))result.push({...v,slot,name:it.name});else unsupported.push(it.name||'Objeto sem nome');
  }
  for(const i of state.unplaced)unsupported.push(c.items[i].name||'Objeto sem nome');
  return {layers:result,unsupported,underwearName};
@@ -86,9 +93,52 @@ function mountInstrument(stage,c,pose,info,motion){
  sheet.onerror=()=>{if(group.isConnected){mountElyndar(stage,c,{outfit:'bard',disableInstrument:true});const warn=el('p','gear-preview-message','Não foi possível carregar a pose musical.');stage.append(warn);}};
  return {text:'Pose automática: '+name+(motion?' · movimento ligado':' · movimento desligado')+(info.underwearName?' · '+info.underwearName+' (sob o traje)':'')+(missing.length?' · Sem imagem 2D: '+missing.join(', '):''),count:1,pose:pose.key};
 }
+// Fitted artwork on a common 3/4 pose; regions replace underlying body pixels.
+const POSE24={
+ body:{file:'elyndar-fitted24-body.webp'},
+ vest:{file:'elyndar-fitted24-vest.webp',region:[[0,0],[1024,0],[1024,660],[690,660],[663,695],[644,710],[616,725],[603,685],[601,663],[596,645],[590,652],[581,686],[570,729],[543,727],[506,719],[463,707],[420,696],[384,691],[350,680],[0,680]]},
+ pants:{file:'elyndar-fitted24-pants.webp'},
+ boots:{file:'elyndar-fitted24-boots.webp',region:[[0,1331],[271,1331],[272,1338],[285,1345],[303,1353],[315,1354],[332,1350],[343,1343],[350,1338],[450,1338],[499,1324],[514,1324],[535,1329],[565,1331],[589,1326],[595,1320],[1024,1320],[1024,1536],[0,1536]]},
+ sword:{x:220,y:820,h:590,angle:-24}
+};
+const FIT25={"ranger":[[0,0],[1024,0],[1024,660],[690,660],[664,700],[647,714],[616,734],[609,725],[596,684],[584,647],[579,696],[571,735],[545,731],[500,723],[464,712],[421,700],[390,696],[350,680],[0,680]],"duelist":[[0,0],[1024,0],[1024,660],[690,660],[666,703],[647,716],[615,734],[600,708],[583,648],[574,704],[567,736],[541,732],[506,723],[465,712],[420,697],[384,695],[350,680],[0,680]],"court":[[0,0],[1024,0],[1024,660],[690,660],[668,703],[645,718],[614,732],[600,700],[590,648],[580,696],[565,735],[541,733],[503,724],[464,714],[417,705],[385,698],[350,680],[0,680]],"leather":[[0,0],[1024,0],[1024,660],[690,660],[665,695],[644,710],[608,726],[595,701],[581,655],[575,695],[569,727],[540,725],[506,717],[463,707],[415,695],[385,693],[350,680],[0,680]],"boots-dark":[[0,1331],[271,1331],[272,1340],[285,1348],[305,1355],[321,1356],[337,1350],[350,1340],[450,1340],[499,1330],[520,1335],[546,1335],[568,1331],[595,1328],[1024,1328],[1024,1536],[0,1536]],"boots-tan":[[0,1331],[271,1331],[272,1341],[287,1349],[307,1355],[322,1355],[337,1349],[350,1341],[450,1341],[499,1330],[518,1333],[540,1335],[568,1331],[595,1325],[1024,1325],[1024,1536],[0,1536]]};
+const WEAPON_RIG25={"elf":{"x":181,"y":710,"angle":-3,"h":665,"pivot":0.833,"cx":0.5},"shadow":{"x":181,"y":710,"angle":-3,"h":665,"pivot":0.837,"cx":0.5},"rapier":{"x":181,"y":710,"angle":-3,"h":660,"pivot":0.812,"cx":0.48},"dagger":{"x":181,"y":710,"angle":-3,"h":350,"pivot":0.754,"cx":0.496},"mace":{"x":181,"y":710,"angle":-3,"h":460,"pivot":0.782,"cx":0.5}};
+const artCache=new Map();
+function loadArt(file){if(!artCache.has(file)){const promise=new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Ilustração indisponível: '+file));image.src=src(file);});artCache.set(file,promise);promise.catch(()=>artCache.delete(file));}return artCache.get(file);}
+function replaceFittedRegion(ctx,art,points){ctx.save();ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.clearRect(0,0,1024,1536);ctx.drawImage(art,0,0,1024,1536);ctx.restore();}
+async function paintModular(canvas,selected){
+ const files={body:POSE24.body.file};for(const k of ['vest','pants','boots'])if(selected[k])files[k]=CLOTHING25[selected[k].id].file;
+ if(selected.sword){files.sword=ASSET[selected.sword.id].file;files.grip='elyndar-grip25.webp';}
+ const art=Object.fromEntries(await Promise.all(Object.entries(files).map(async([k,v])=>[k,await loadArt(v)])));
+ if(!canvas.isConnected)return;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Desenho 2D indisponível.');
+ // Compose the body at full resolution, then draw the weapon behind the closed fingers.
+ const fitted=document.createElement('canvas');fitted.width=1024;fitted.height=1536;const f=fitted.getContext('2d');
+ const body=(!art.pants&&art.boots)?art.boots:art.pants||art.vest||art.body;
+ f.drawImage(body,0,0,1024,1536);
+ if(art.vest&&(art.pants||art.boots))replaceFittedRegion(f,art.vest,FIT25[selected.vest.id]||POSE24.vest.region);
+ if(art.pants&&art.boots)replaceFittedRegion(f,art.boots,FIT25[selected.boots.id]||POSE24.boots.region);
+ if(art.grip)replaceFittedRegion(f,art.grip,[[0,565],[252,565],[320,625],[345,625],[345,930],[0,930]]);
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(2/3,2/3);ctx.translate(64,0);
+ if(art.sword){const {x,y,h,angle,pivot,cx}=WEAPON_RIG25[selected.sword.id],w=h*art.sword.naturalWidth/art.sword.naturalHeight;ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.drawImage(art.sword,-w*cx,-h*pivot,w,h);ctx.restore();}
+ ctx.drawImage(fitted,0,0,1024,1536);ctx.restore();canvas.dataset.ready='true';
+}
+function mountModularElyndar(stage,c,{outfit,info,sword}){
+ const group=el('div','a2d-composition a2d-profile-elyndar a2d-modular a2d-rig23');group.dataset.pose=sword?'sword-right-3q':'idle-3q';group.dataset.outfit=outfit;group.setAttribute('role','img');
+ const selected={sword,vest:info.layers.find(a=>a.slot==='body'&&CLOTHING25[a.id]?.slot==='body'),pants:info.layers.find(a=>a.slot==='legs'&&CLOTHING25[a.id]?.slot==='legs'),boots:info.layers.find(a=>a.slot==='feet'&&CLOTHING25[a.id]?.slot==='feet')};
+ const names=[],missing=[...info.unsupported];for(const [k,v] of Object.entries(selected))if(v){names.push(v.name+(v.generic?' (visual genérico)':''));group.dataset[k]=v.id;}
+ for(const a of info.layers)if(!Object.values(selected).includes(a))missing.push(a.name||'Objeto sem ilustração');
+ const canvas=el('canvas','a2d-modular-canvas');canvas.width=768;canvas.height=1024;canvas.setAttribute('aria-hidden','true');canvas.dataset.layers=['body',...Object.entries(selected).filter(([,v])=>v).map(([k])=>k)].join(',');group.append(canvas);
+ group.setAttribute('aria-label',(c.name||'Elyndar')+(names.length?' · '+names.join(' · '):' · Calções de banho'));stage.replaceChildren(group);
+ if(typeof Image!=='undefined')paintModular(canvas,selected).catch(()=>{if(group.isConnected){canvas.remove();const fallback=el('img','a2d-body');fallback.src=src(POSE24.body.file);fallback.alt='Corpo base de Elyndar';group.append(fallback);stage.append(el('p','gear-preview-message','Não foi possível carregar todas as camadas.'));}});
+ return {text:(sword?'Pose automática: arma na mão direita':'Pose de repouso')+(names.length?' · '+names.join(' · '):' · Calções de banho')+(missing.length?' · Sem imagem 2D nesta pose: '+missing.join(', '):''),count:names.length,pose:group.dataset.pose};
+}
 function mountElyndar(stage,c,{outfit=pref(c).outfit,demo=null,disableInstrument=false}={}){
  const motion=pref(c).motion2d,info=demo?{layers:demo,unsupported:[]}:actual(c),names=[];
  const pose=demo||disableInstrument?null:instrumentPose(c);
+ const modularClothes=info.layers.some(a=>Object.hasOwn(CLOTHING25,a.id));
+ const bodyArmor=info.layers.some(a=>a.slot==='body'&&a.id==='armor');
+ const sword=info.layers.find(a=>a.slot==='right'&&WEAPONS25.includes(a.id));
+ if(outfit==='modular'||modularClothes||(sword&&!bodyArmor))return mountModularElyndar(stage,c,{outfit,info,sword});
  // Costume-specific full-body sprites cannot honestly render unprepared armor or clothes.
  if(pose&&outfit==='bard'&&!pose.hasArmor&&!info.layers.length)return mountInstrument(stage,c,pose,info,motion);
  const poseNote=pose?' · Pose musical requer traje de bardo e tronco sem armadura.':'';
@@ -169,12 +219,12 @@ function open(c,{onClose}={}){
  function draw(){
   const id=profile(c),p=pref(c);applyScene(stage,c);desc.textContent=mount(stage,c,{outfit:p.outfit}).text;
   modelBox.hidden=!!id;attireBox.hidden=!id;attireBox.replaceChildren();
-  motionBox.hidden=id!=='elyndar';motionBox.replaceChildren();
-  if(id==='elyndar'){const move=btn(p.motion2d?'Movimento: ligado':'Movimento: desligado',()=>{setPref(c,{motion2d:!p.motion2d});draw();});move.setAttribute('aria-pressed',String(p.motion2d));move.setAttribute('aria-label',p.motion2d?'Desativar movimento do Elyndar':'Ativar movimento do Elyndar');motionBox.append(el('h3','','Movimento'),move,el('small','av-notice','Repouso, cabeça, antebraço com espada e poses musicais automáticas. As poses musicais usam o traje de bardo sem armadura.'))}
-  if(id){const choices=el('div','a2d-choice');for(const [v,label] of outfits(c)){const b=btn(label,()=>{setPref(c,{outfit:v});draw();});b.setAttribute('aria-pressed',String(p.outfit===v));choices.append(b);}attireBox.append(el('h3','','Traje visual'),el('p','av-notice','Não altera o equipamento da ficha.'),choices);}
+  motionBox.hidden=true;motionBox.replaceChildren();
+  if(id){const choices=el('div','a2d-choice');for(const [v,label] of outfits(c)){const b=btn(label,()=>{setPref(c,{outfit:v});draw();});b.setAttribute('aria-pressed',String(p.outfit===v));choices.append(b);}attireBox.append(el('h3','','Traje visual'),el('p','av-notice',id==='elyndar'?'Equipamento real mostra as peças do inventário. O traje original é mantido para as poses musicais antigas.':'Não altera o equipamento da ficha.'),choices);}
  }
  dialog.addEventListener('close',()=>{dialog.remove();active=null;try{onClose?.();}finally{focus?.focus?.({preventScroll:true});}},{once:true});
  document.body.append(dialog);dialog.showModal();draw();
 }
-window.GrimorioAvatar2D=Object.freeze({supported,profile,bindProfile,outfits,pref,setPref,scenePreference,scene,applyScene,getFit,actual,mount,open});
+function itemArt(it,slot){const v=visual(it,slot||((norm(it?.type)==='arma')?'right':it?.gearKind));return v&&WEAPONS25.includes(v.id)&&!v.generic?src(ASSET[v.id].file):null;}
+window.GrimorioAvatar2D=Object.freeze({itemArt,supported,profile,bindProfile,outfits,pref,setPref,scenePreference,scene,applyScene,getFit,actual,mount,open});
 })();

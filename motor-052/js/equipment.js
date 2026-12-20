@@ -46,7 +46,7 @@ function kind(it){
   if(/duas maos|2 maos|\b(arco|besta|montante|espad[oã]o|greatsword|longbow|shortbow)\b/.test(n)&&!/besta de mao/.test(n))return 'both';
   return 'weapon';
  }
- if(t==='armadura'||/\b(armadura|couraca|peitoral|toga|tunica|veste|vestes|armor)\b/.test(n))return 'body';
+ if(t==='armadura'||/\b(armadura|couraca|peitoral|colete|toga|tunica|veste|vestes|armor)\b/.test(n))return 'body';
  return 'none';
 }
 function allowed(it){const k=kind(it);return k==='weapon'?['right','left']:k==='both'?['right','left']:k==='ring'?['ring1','ring2']:byId[k]?[k]:[];}
@@ -78,6 +78,7 @@ function iconIndex(it,slot){const k=kind(it),n=normal(it?.name);if(k==='both'&&/
 function icon(it,slot){
  const p=el('span','gear-icon'+(it?'':' gear-icon-empty'));p.setAttribute('aria-hidden','true');
  if(it&&picture(it.image)){const im=el('img');im.src=it.image;im.alt='';im.loading='lazy';p.append(im);}
+ else if(it&&window.GrimorioAvatar2D?.itemArt(it,slot)){const im=el('img');im.src=window.GrimorioAvatar2D.itemArt(it,slot);im.alt='';im.loading='lazy';p.append(im);}
  else if(it&&window.GrimorioInventory?.autoCategory(it)==='instruments'){p.className+=' gear-instrument-icon';p.textContent='♪';}
  else if(slot==='underwear'){p.className+=' gear-underwear-icon';p.textContent='🩲';}
  else {const v=it?iconIndex(it,slot):byId[slot]?.icon??12;p.style.backgroundPosition=(v%4*100/3)+'% '+(Math.floor(v/4)*100/3)+'%';}
@@ -132,6 +133,7 @@ function open(c){
  const modelNote=el('small','gear-model-note',''),underwear=el('div','gear-underwear-slot');centre.append(stage,previewBtn);if(modeSwitch)centre.append(modeSwitch);centre.append(modelNote);
  const instrumentBtn=btn('+ Instrumentos',()=>{if(!working&&!closed)window.GrimorioCatalog?.openInstruments(c,()=>{render();renderApp();});},'gear-btn gear-instruments');
  if(window.GrimorioCatalog?.openInstruments)centre.append(instrumentBtn);
+ const clothesBtn=btn('+ Equipamento 2D',()=>{if(!working&&!closed)window.GrimorioCatalog?.openModularPack(c,()=>{render();renderApp();});},'gear-btn gear-instruments gear-modular-pack');if(twoD?.profile(c)==='elyndar'&&window.GrimorioCatalog?.openModularPack)centre.append(clothesBtn);
  board.append(l,centre,r);
  const action=el('div','gear-action'), metrics=el('div','gear-metrics'),stats=el('div','gear-stats'),selectedTitle=el('h3','','Escolhe uma posição'),search=el('input','gear-search');search.type='search';search.placeholder='Pesquisar equipamento…';search.setAttribute('aria-label','Pesquisar equipamento compatível');
  const carry=el('div','gear-capacity');
@@ -168,7 +170,7 @@ function open(c){
    if(p.preset==='importado'){viewer.zoom(1.40);modelNote.textContent=glb.equipmentText(viewer.getEquipment?.(),true);}else{viewer.zoom(1.06);modelNote.textContent='Traje base · a ligação ao equipamento requer um GLB compatível.';}
   }catch(_){if(!closed&&token===previewToken)fallback();}
  }
- function setWorking(v){working=v;close.disabled=v;previewBtn.disabled=v;if(modeSwitch)modeSwitch.disabled=v;inventory.disabled=v;catalogBtn.disabled=v;instrumentBtn.disabled=v;search.disabled=v;stage.setAttribute('aria-disabled',String(v));for(const b of d.querySelectorAll('.gear-slot,.gear-item-action'))b.disabled=v;}
+ function setWorking(v){working=v;close.disabled=v;previewBtn.disabled=v;if(modeSwitch)modeSwitch.disabled=v;inventory.disabled=v;catalogBtn.disabled=v;instrumentBtn.disabled=v;clothesBtn.disabled=v;search.disabled=v;stage.setAttribute('aria-disabled',String(v));for(const b of d.querySelectorAll('.gear-slot,.gear-item-action'))b.disabled=v;}
  async function apply(index,mode){if(working)return;setWorking(true);try{const out=await change(c,index,selected,mode==='remove');msg.textContent=out.message;msg.classList.toggle('gear-error',!out.ok);if(out.ok){render();if(enable3d&&viewer?.setEquipment){const p=window.GrimorioAvatar.preference(c);modelNote.textContent=window.GrimorioGLB.equipmentText(viewer.setEquipment(c,p.anchors),true);}else startPreview();}}finally{setWorking(false);}}
  function choose(s){if(working)return;selected=s;search.value='';msg.textContent='';drawSlots();drawItems();selectedTitle.scrollIntoView?.({block:'nearest',behavior:'instant'});}
  function drawSlots(){
