@@ -1,4 +1,4 @@
-const CACHE = 'grimorio-shell-06719-sword-motion-v1';
+const CACHE = 'grimorio-shell-06720-instruments-grip-v1';
 const ROOT = new URL('./', self.location.href);
 const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css','motor-052/css/enchanted-crown.webp','motor-052/css/enchanted-desk.webp','motor-052/css/enchanted-settings.webp','motor-052/css/login-crown.webp','motor-052/css/login-desk.webp','motor-052/css/portal-frame.webp','motor-052/css/portal-button.webp','motor-052/css/portal-paper.webp', ...['logo','portal','desk','combat','bag','coins','party','map','book'].map(n=>'motor-052/css/grim-'+n+'.webp'), ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation','knowledge','soul','vitality','harmony','identity','art','salon','avatar-engine','avatar-scenes','avatar-glb','avatar','equipment','capacity','inventory-ui'].map(n=>'motor-052/js/'+n+'.js')];
 paths.push(...['combat','party','map','book','bag','coins','settings','frame'].map(n=>'motor-052/css/finish-'+n+'.webp'));
@@ -43,4 +43,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.7.19',notes:["Elyndar: o antebraço agora muda de pose ao empunhar uma espada, com a mão e a arma a rodar em conjunto","Movimento funciona com o equipamento real, traje de bardo e calções de banho; cobre ambas as mãos","Mantém a respiração e o movimento da cabeça, opção de desligar e respeito pelo movimento reduzido"]});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.7.20',notes:["Elyndar: mão fechada redimensionada e transição do pulso melhorada, em ambas as mãos","Biblioteca: seis instrumentos base, opcionais, sem bónus e com posição de duas mãos; criação de instrumentos personalizados","Equipamento e inventário: categoria Instrumentos; poses e animações instrumentais ainda não integradas"]});});
