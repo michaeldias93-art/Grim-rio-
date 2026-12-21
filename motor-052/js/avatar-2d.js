@@ -186,6 +186,9 @@ const VYNE_FOCUSES=[
  {id:'ritual-dagger',name:'Adaga Ritual da Lua',slot:'right',pattern:/\badaga\b/},
  {id:'sceptre',name:'Cetro Arcano',slot:'right',pattern:/\bcetro\b/}
 ];
+const VYNE30_FOCUSES=[["wand-frost","Varinha de Cristal Glacial","wand","Arma","right",0.15],["sceptre-moon","Cetro Lunar","sceptre","Arma","right",0.55],["ritual-dagger-ember","Adaga Ritual de Âmbar","ritual-dagger","Arma","right",0.25],["book-ember","Grimório das Brasas","book","Livro","left",0.8],["orb-moon","Orbe Lunar","orb","Artefacto","left",0.35]];
+const VYNE30_ART_RIGS={"wand":{"w":32,"h":202,"ax":16,"ay":158},"wand-frost":{"w":36,"h":202,"ax":19,"ay":158},"sceptre":{"w":100,"h":310,"ax":50,"ay":236},"sceptre-moon":{"w":95,"h":310,"ax":55,"ay":236},"ritual-dagger":{"w":59,"h":240,"ax":29,"ay":190},"ritual-dagger-ember":{"w":77,"h":240,"ax":39,"ay":190},"book":{"w":174,"h":136,"ax":87,"ay":124},"book-ember":{"w":174,"h":122,"ax":87,"ay":111},"orb":{"w":108,"h":138,"ax":54,"ay":130},"orb-moon":{"w":121,"h":130,"ax":61,"ay":122}};
+const VYNE30_LEFT_RIGS={"pieces":{"x":622,"y":301},"azure":{"x":626,"y":301},"forest":{"x":615,"y":301},"burgundy":{"x":618,"y":301},"ivory":{"x":621,"y":301},"violet":{"x":623,"y":301}};
 const VYNE28_OUTFITS=[["azure","Traje arcano celeste","mage",0.7],["forest","Traje de exploradora esmeralda","trousers-travel",0.7],["burgundy","Traje de saia bordô","skirt-short",0.8],["ivory","Traje de cortesã marfim","trousers-court",0.7],["violet","Traje místico violeta","skirt-long",0.8]];
 const VYNE28_STAFFS=[["stars","Cajado das Estrelas",1.2],["nature","Cajado da Natureza",1.2],["moon","Cajado da Lua",1.1],["flame","Cajado da Chama",1.3],["frost","Cajado da Geada",1.1],["void","Cajado do Abismo",1.3]];
 const VYNE28_RIGS={"azure":{"x":240,"y":286,"floor":992},"forest":{"x":239,"y":284,"floor":992},"burgundy":{"x":238,"y":283,"floor":992},"ivory":{"x":235,"y":287,"floor":992},"violet":{"x":235,"y":286,"floor":992}};
@@ -202,11 +205,14 @@ function vyneFocus(it,slot,allowGeneric=true){
  if(!it)return null;
  const n=norm(it.name),id=String(it.gearCatalogId||'').match(/^modular-vyne-(.+)-v1$/)?.[1];
  const staff=vyne28Staff(it);if(staff)return !slot||slot==='right'?{...VYNE_FOCUSES.find(x=>x.id==='staff'),staffId:staff[0],name:staff[1],item:it,generic:false}:null;
+ const id30=String(it.gearCatalogId||'').match(/^modular-vyne30-(.+)-v1$/)?.[1];
+ const extra=VYNE30_FOCUSES.find(([key,name])=>key===id30||norm(name)===n);
+ if(extra){const focus=VYNE_FOCUSES.find(x=>x.id===extra[2]);return !slot||slot===extra[4]?{...focus,artId:extra[0],name:extra[1],item:it,generic:false}:null;}
  const found=VYNE_FOCUSES.find(x=>x.id===id||norm(x.name)===n);
- if(found)return !slot||slot===found.slot?{...found,item:it,generic:false}:null;
+ if(found)return !slot||slot===found.slot?{...found,artId:found.id,item:it,generic:false}:null;
  if(!allowGeneric)return null;
  const candidate=VYNE_FOCUSES.find(x=>(!slot||x.slot===slot)&&x.pattern.test(n));
- return candidate?{...candidate,item:it,generic:true}:null;
+ return candidate?{...candidate,artId:candidate.id,item:it,generic:true}:null;
 }
 function vynePlan(c,{outfit=pref(c).outfit,pose=pref(c).pose}={}){
  outfit=outfitId(c,outfit);pose=safePose(pose);
@@ -221,21 +227,29 @@ function vynePlan(c,{outfit=pref(c).outfit,pose=pref(c).pose}={}){
  const pieces=placed.flatMap(x=>{const d=vyne29Piece(x.it,x.slot);return d?[{...x,id:d[0]}]:[];});
  const usePieces=!realOutfit&&(pieces.length>0||outfit==='modular');
  const show=x=>{if(x){shown.add(x.item);names.push(x.item.name+(x.generic?' (visual genérico)':''));}};
+ const standardLegacy=outfit==='mage'&&!usePieces&&!realOutfit&&((r&&!l&&!r.generic&&(r.id==='staff'?r.staffId==='stars':r.artId===r.id))||(!r&&l&&!l.generic&&l.artId===l.id)||(r?.id==='wand'&&r.artId==='wand'&&l?.id==='book'&&l.artId==='book'&&!r.generic&&!l.generic));
+ const focusPlan=(chosen,pieceMap)=>({
+  outfit:chosen,pieces:pieceMap,
+  staff:r?.id==='staff'&&(pose==='auto')?(r.staffId||'stars'):null,
+  rightFocus:pose==='auto'&&r&&r.id!=='staff'?r.artId:null,
+  leftFocus:pose==='auto'&&l?l.artId:null,
+  custom:pose==='auto'&&r?.id==='staff'&&r.generic?r.item.image:null,generic:pose==='auto'&&!!r?.generic
+ });
  if(pose==='profile'){
   art='profile';title='Pose de perfil · Biquíni azul original';note='Vista de perfil preparada para o biquíni original.';
- }else if(usePieces&&(pose==='idle'&&outfit==='modular'||pose==='auto'&&(!r&&!l||r?.id==='staff'))){
+ }else if(usePieces&&(pose==='idle'&&outfit==='modular'||pose==='auto')){
   art='modular-pieces';
-  modular={outfit:'pieces',pieces:Object.fromEntries(pieces.map(p=>[p.slot,p.id])),staff:pose==='auto'&&r?(r.staffId||'stars'):null,custom:pose==='auto'&&r?.generic?r.item.image:null,generic:pose==='auto'&&!!r?.generic};
-  if(pose==='auto')show(r);for(const p of pieces){shown.add(p.it);names.push(p.it.name);}
-  title=(pose==='auto'&&r?'Pose automática: ':'Equipamento real: ')+(names.join(' · ')||'Traje base');
-  if(pose==='auto'&&r?.generic)note='Cajado genérico; usa uma imagem vertical transparente compatível quando disponível.';
- }else if(pose==='auto'&&((r?.id==='staff'&&(r.staffId!=='stars'||realOutfit||outfit!=='mage'))||realOutfit&&!r&&!l)){
+  modular=focusPlan('pieces',Object.fromEntries(pieces.map(p=>[p.slot,p.id])));
+  if(pose==='auto'){show(r);show(l);}for(const p of pieces){shown.add(p.it);names.push(p.it.name);}
+  title=(pose==='auto'&&(r||l)?'Pose automática: ':'Equipamento real: ')+(names.join(' · ')||'Traje base');
+  if(pose==='auto'&&r?.id==='staff'&&r.generic)note='Cajado genérico; usa uma imagem vertical transparente compatível quando disponível.';
+ }else if(pose==='auto'&&!standardLegacy&&(r||l||realOutfit)){
   const chosen=realOutfit||visualOutfit||VYNE28_OUTFITS[0];
-  modular={outfit:chosen[0],staff:r?(r.staffId||'stars'):null,custom:r?.generic?r.item.image:null,generic:!!r?.generic};
-  art='modular-staff';show(r);if(realOutfit){shown.add(body.it);names.push(body.it.name);}
-  title=(r?'Pose automática: ':'Pose de espera: ')+[...names,...(!realOutfit?[chosen[1]]:[])].join(' · ');
+  modular=focusPlan(chosen[0]);
+  art='modular-staff';show(r);show(l);if(realOutfit){shown.add(body.it);names.push(body.it.name);}
+  title=(r||l?'Pose automática: ':'Pose de espera: ')+[...names,...(!realOutfit?[chosen[1]]:[])].join(' · ');
   if(!realOutfit&&!visualOutfit)note='Traje de combate preparado; guarda-roupa preservado.';if(realOutfit&&pieces.length)note='Traje completo: retira-o para visualizar as peças individuais.';
-  if(r?.generic)note=[note,'Cajado genérico; usa uma imagem vertical transparente compatível quando disponível.'].filter(Boolean).join(' · ');
+  if(r?.id==='staff'&&r.generic)note=[note,'Cajado genérico; usa uma imagem vertical transparente compatível quando disponível.'].filter(Boolean).join(' · ');
  }else if(pose==='auto'&&(r||l)){
   if(r?.id==='wand'&&l?.id==='book'){art='wand-book';show(r);show(l);}
   else {const primary=r||l;art=primary.id;show(primary);}
@@ -259,6 +273,19 @@ function staffLayer(group,staff,rig){
  Object.assign(img.style,{left:(rig.x-a.cx*a.w)/768*100+'%',top:(rig.floor-a.h)/1024*100+'%',width:a.w/768*100+'%',height:a.h/1024*100+'%',zIndex:'0'});
  group.append(img);return img;
 }
+function focusLayer(group,id,rig,slot){
+ const a=VYNE30_ART_RIGS[id];if(!a||!rig)return null;
+ const img=el('img','a2d-vyne30-focus a2d-vyne30-'+slot);img.src=src('vyne30-focus-'+id+'.webp');img.alt='';img.draggable=false;img.decoding='async';img.dataset.focus=id;
+ Object.assign(img.style,{left:(rig.x-a.ax)/768*100+'%',top:(rig.y-a.ay)/1024*100+'%',width:a.w/768*100+'%',height:a.h/1024*100+'%',zIndex:'0'});
+ group.append(img);return img;
+}
+function mountVyneFocuses(group,stage,plan,rig,key){
+ const {staff,rightFocus,leftFocus}=plan.modular;
+ const layers=[staff?staffLayer(group,staff,rig):null,rightFocus?focusLayer(group,rightFocus,rig,'right'):null,leftFocus?focusLayer(group,leftFocus,VYNE30_LEFT_RIGS[key],'left'):null].filter(Boolean);
+ for(const layer of layers)layer.onerror=()=>{if(group.isConnected){layer.remove();stage.append(el('p','gear-preview-message','Imagem da arma mágica indisponível.'));}};
+ group.dataset.rightFocus=rightFocus||'';group.dataset.leftFocus=leftFocus||'';
+ return staff?layers[0]:null;
+}
 async function customVyneStaff(group,defaultLayer,data,rig){
  // Only isolated upright PNG/WebP staff art is accepted; an ordinary inventory icon
  // remains the icon and the preview uses the known generic art.
@@ -278,21 +305,20 @@ async function customVyneStaff(group,defaultLayer,data,rig){
  if(group.isConnected){defaultLayer.remove();group.append(body);group.dataset.customStaff='true';}
 }
 function mountVyneModular(stage,c,plan){
- const {outfit,staff,custom}=plan.modular,rig=VYNE28_RIGS[outfit];
+ const {outfit,staff,custom,leftFocus}=plan.modular,rig=VYNE28_RIGS[outfit];
  const group=el('div','a2d-composition a2d-profile-vyne a2d-vyne27 a2d-vyne28');group.dataset.profile='vyne';group.dataset.pose='modular-staff';group.dataset.poseMode=plan.pose;group.dataset.outfit=outfit;group.dataset.staff=staff||'';group.setAttribute('role','img');group.setAttribute('aria-label',(c.name||'Vyne')+' · '+plan.text);
- const layer=staff?staffLayer(group,staff,rig):null,body=el('img','a2d-body');body.alt='';body.decoding='async';body.draggable=false;body.src=src('vyne28-outfit-'+outfit+'.webp');
- body.onerror=()=>{if(group.isConnected){layer?.remove();body.onerror=null;body.src=src(vyneArtFile(staff?'staff':'idle'));stage.append(el('p','gear-preview-message','Traje modular indisponível.'));}};
+ const layer=mountVyneFocuses(group,stage,plan,rig,outfit),body=el('img','a2d-body');body.alt='';body.decoding='async';body.draggable=false;body.src=src(leftFocus?'vyne30-left-'+outfit+'.webp':'vyne28-outfit-'+outfit+'.webp');
+ body.onerror=()=>{if(group.isConnected){for(const img of group.querySelectorAll('.a2d-vyne30-focus,.a2d-vyne28-staff'))img.remove();body.onerror=null;body.src=src('vyne28-outfit-'+outfit+'.webp');stage.append(el('p','gear-preview-message','Pose modular indisponível.'));}};
  if(layer)layer.onerror=()=>{if(group.isConnected){layer.remove();stage.append(el('p','gear-preview-message','Imagem do cajado indisponível.'));}};
  group.append(body);stage.replaceChildren(group);
  if(custom&&layer&&typeof Image!=='undefined')customVyneStaff(group,layer,custom,rig).catch(()=>{});
  return {text:plan.text,count:plan.count,pose:'modular-staff'};
 }
 function mountVynePieces(stage,c,plan){
- const {pieces,staff,custom}=plan.modular,rig=VYNE29_RIG;
+ const {pieces,staff,custom,leftFocus}=plan.modular,rig=VYNE29_RIG;
  const group=el('div','a2d-composition a2d-profile-vyne a2d-vyne27 a2d-vyne29');group.dataset.profile='vyne';group.dataset.pose='modular-pieces';group.dataset.poseMode=plan.pose;group.dataset.staff=staff||'';group.dataset.layers=Object.values(pieces).join(',');group.setAttribute('role','img');group.setAttribute('aria-label',(c.name||'Vyne')+' · '+plan.text);
- const layer=staff?staffLayer(group,staff,rig):null;
- if(layer)layer.onerror=()=>{if(group.isConnected){layer.remove();stage.append(el('p','gear-preview-message','Imagem do cajado indisponível.'));}};
- const add=(id,z,cls='a2d-vyne29-piece')=>{const img=el('img',cls);img.src=src('vyne29-'+id+'.webp');img.alt='';img.draggable=false;img.decoding='async';img.dataset.piece=id;Object.assign(img.style,{inset:'0',width:'100%',height:'100%',zIndex:String(z)});img.onerror=()=>{if(group.isConnected){img.remove();stage.append(el('p','gear-preview-message','Imagem da peça indisponível: '+id));}};group.append(img);return img;};
+ const layer=mountVyneFocuses(group,stage,plan,rig,'pieces');
+ const add=(id,z,cls='a2d-vyne29-piece')=>{const img=el('img',cls);img.src=src(id==='base'&&leftFocus?'vyne30-left-pieces.webp':'vyne29-'+id+'.webp');img.alt='';img.draggable=false;img.decoding='async';img.dataset.piece=id;Object.assign(img.style,{inset:'0',width:'100%',height:'100%',zIndex:String(z)});img.onerror=()=>{if(group.isConnected){img.remove();stage.append(el('p','gear-preview-message','Imagem da peça indisponível: '+id));}};group.append(img);return img;};
  add('base',1,'a2d-body');
  // The base and clothing are registered to the same 768×1024 reference pose.
  if(pieces.legs)add(pieces.legs,pieces.legs==='legs-skirt-violet'?4:2);
@@ -362,7 +388,7 @@ function open(c,{onClose}={}){
    motionBox.hidden=false;
    const poses=el('div','a2d-choice a2d-vyne-poses');
    for(const [v,label] of VYNE_POSES){const b=btn(label,()=>{setPref(c,{pose:v});draw();});b.setAttribute('aria-pressed',String(p.pose===v));poses.append(b);}
-   motionBox.append(el('h3','','Pose'),poses,el('p','av-notice','Automática mostra o equipamento real compatível. Descanso pode mostrar as peças individuais sem cajado; Elegante e Perfil são vistas sem armas. O perfil usa o biquíni original sem perder o traje escolhido.'));
+   motionBox.append(el('h3','','Pose'),poses,el('p','av-notice','Automática mostra as peças e as armas mágicas nas mãos correspondentes. Descanso pode mostrar as peças individuais sem armas; Elegante e Perfil são vistas sem armas. O perfil usa o biquíni original sem perder o traje escolhido.'));
    const pick=el('select','av-select');pick.setAttribute('aria-label','Traje visual da Vyne');
    for(const [v,label]of outfits(c))opt(pick,v,label);
    pick.value=p.pose==='profile'?'bikini':p.outfit;pick.onchange=()=>{const v=pick.value;setPref(c,{outfit:v,pose:v==='modular'?'auto':v==='mage'?'idle':'elegant'});draw();};
@@ -377,7 +403,7 @@ function itemArt(it,slot){
  const piece29=vyne29Piece(it,slot);if(piece29)return src('icon-vyne29-'+piece29[0]+'.webp');
  const clothing28=vyne28Clothes(it);if(clothing28)return src('icon-vyne28-outfit-'+clothing28[0]+'.webp');
  const staff28=vyne28Staff(it);if(staff28)return src(staff28[0]==='stars'?'icon-vyne-staff.webp':'icon-vyne28-staff-'+staff28[0]+'.webp');
- const focus=vyneFocus(it,null,false);if(focus)return src('icon-vyne-'+focus.id+'.webp');
+ const focus=vyneFocus(it,null,false);if(focus)return src('icon-vyne30-focus-'+(focus.artId||focus.id)+'.webp');
  const kind=window.GrimorioEquipment?.kind(it)||it.gearKind, type=norm(it.type),name=norm(it.name);
  const pos=slot||(['weapon','both','right'].includes(kind)||type==='arma'?'right':kind==='left'||type==='escudo'?'left':kind);
  const v=visual(it,pos);
