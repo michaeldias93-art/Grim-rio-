@@ -6,7 +6,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim
 // The player chooses equipment; each illustrated wardrobe provides its own ready-to-wear variants.
 const PROFILES={
  elyndar:{names:['elyndar'],outfits:[['modular','Equipamento real'],['bard','Traje de bardo original']]},
- vyne:{names:['vyne','maga vyne','a maga vyne'],outfits:[['mage','Traje de maga'],['skirt-long','Saia longa celestial'],['skirt-short','Saia bordô'],['trousers-travel','Calças de aventureira'],['trousers-court','Traje de cortesia'],['swim','Fato de banho azul'],['swim-green','Fato de banho esmeralda'],['swim-red','Fato de banho rubi'],['bikini','Biquíni azul original'],['bikini-gold','Biquíni safira e ouro'],['bikini-pearl','Biquíni pérola e turquesa'],['under-navy','Roupa interior azul e ouro'],['under-red','Conjunto interior bordô'],['under-ivory','Conjunto interior marfim']]},
+ vyne:{names:['vyne','maga vyne','a maga vyne'],outfits:[['mage','Traje de maga'],['skirt-long','Saia longa celestial'],['skirt-short','Saia bordô'],['trousers-travel','Calças de aventureira'],['trousers-court','Traje de cortesia'],['swim','Fato de banho azul'],['swim-green','Fato de banho esmeralda'],['swim-red','Fato de banho rubi'],['bikini','Biquíni azul original'],['bikini-gold','Biquíni safira e ouro'],['bikini-pearl','Biquíni pérola e turquesa'],['under-navy','Roupa interior azul e ouro'],['under-red','Conjunto interior bordô'],['under-ivory','Conjunto interior marfim'],['modular','Equipamento real · peças individuais']]},
  barril:{names:['barril','barril pilus','bruxo barril','bruxo barril pilus','o bruxo barril'],outfits:[['warlock','Traje de bruxo'],['swim','Calções de banho']]}
 };
 // Generated asset registry: coordinates normalized to the exact grip/armor art, not the character's name or screen size.
@@ -193,6 +193,9 @@ const VYNE28_STAFF_RIGS={"stars":{"cx":0.5067567567567568,"w":145,"h":980},"natu
 const vyne28ItemId=it=>String(it?.gearCatalogId||'').match(/^modular-vyne28-(?:outfit|staff)-(.+)-v1$/)?.[1];
 function vyne28Clothes(it){if(!it)return null;return VYNE28_OUTFITS.find(([id,name])=>vyne28ItemId(it)===id||norm(it.name)===norm(name))||null;}
 function vyne28Staff(it){if(!it)return null;return VYNE28_STAFFS.find(([id,name])=>vyne28ItemId(it)===id||norm(it.name)===norm(name)||id==='stars'&&it.gearCatalogId==='modular-vyne-staff-v1')||null;}
+const VYNE29_PIECES=[["top-ivory","Colete élfico de marfim","body",0.35],["top-burgundy","Colete élfico bordô","body",0.35],["top-forest","Colete élfico esmeralda","body",0.4],["legs-blue","Calças élficas da noite","legs",0.45],["legs-tan","Calças élficas de viagem","legs",0.45],["legs-skirt-wine","Saia élfica bordô","legs",0.35],["legs-skirt-violet","Saia élfica violeta","legs",0.5],["feet-brown","Botas élficas castanhas","feet",0.7],["feet-black","Botas élficas negras","feet",0.7],["feet-green","Botas élficas esmeralda","feet",0.7]];
+function vyne29Piece(it,slot){if(!it)return null;const id=String(it.gearCatalogId||'').match(/^modular-vyne29-(.+)-v1$/)?.[1];return VYNE29_PIECES.find(([key,name,pos])=>(!slot||slot===pos)&&(id===key||norm(it.name)===norm(name)))||null;}
+const VYNE29_RIG={x:233,y:285,floor:992};
 const VYNE_WARDROBE={mage:'idle',swim:'swim-navy',bikini:'bikini-navy','skirt-long':'skirt-long','skirt-short':'skirt-short','trousers-travel':'trousers-travel','trousers-court':'trousers-court','swim-green':'swim-green','swim-red':'swim-red','bikini-gold':'bikini-gold','bikini-pearl':'bikini-pearl','under-navy':'under-navy','under-red':'under-red','under-ivory':'under-ivory'};
 const vyneArtFile=id=>'vyne27-'+id+'.webp';
 function vyneFocus(it,slot,allowGeneric=true){
@@ -215,15 +218,23 @@ function vynePlan(c,{outfit=pref(c).outfit,pose=pref(c).pose}={}){
  const other=placed.filter(x=>!worn.includes(x));
  const names=[],shown=new Set();let art=VYNE_WARDROBE[outfit]||'idle',title='',note='',legacy=false,modular=null;
  const body=placed.find(x=>x.slot==='body'),realOutfit=body&&vyne28Clothes(body.it),visualOutfit=VYNE28_OUTFITS.find(x=>x[2]===outfit);
+ const pieces=placed.flatMap(x=>{const d=vyne29Piece(x.it,x.slot);return d?[{...x,id:d[0]}]:[];});
+ const usePieces=!realOutfit&&(pieces.length>0||outfit==='modular');
  const show=x=>{if(x){shown.add(x.item);names.push(x.item.name+(x.generic?' (visual genérico)':''));}};
  if(pose==='profile'){
   art='profile';title='Pose de perfil · Biquíni azul original';note='Vista de perfil preparada para o biquíni original.';
+ }else if(usePieces&&(pose==='idle'&&outfit==='modular'||pose==='auto'&&(!r&&!l||r?.id==='staff'))){
+  art='modular-pieces';
+  modular={outfit:'pieces',pieces:Object.fromEntries(pieces.map(p=>[p.slot,p.id])),staff:pose==='auto'&&r?(r.staffId||'stars'):null,custom:pose==='auto'&&r?.generic?r.item.image:null,generic:pose==='auto'&&!!r?.generic};
+  if(pose==='auto')show(r);for(const p of pieces){shown.add(p.it);names.push(p.it.name);}
+  title=(pose==='auto'&&r?'Pose automática: ':'Equipamento real: ')+(names.join(' · ')||'Traje base');
+  if(pose==='auto'&&r?.generic)note='Cajado genérico; usa uma imagem vertical transparente compatível quando disponível.';
  }else if(pose==='auto'&&((r?.id==='staff'&&(r.staffId!=='stars'||realOutfit||outfit!=='mage'))||realOutfit&&!r&&!l)){
   const chosen=realOutfit||visualOutfit||VYNE28_OUTFITS[0];
   modular={outfit:chosen[0],staff:r?(r.staffId||'stars'):null,custom:r?.generic?r.item.image:null,generic:!!r?.generic};
   art='modular-staff';show(r);if(realOutfit){shown.add(body.it);names.push(body.it.name);}
   title=(r?'Pose automática: ':'Pose de espera: ')+[...names,...(!realOutfit?[chosen[1]]:[])].join(' · ');
-  if(!realOutfit&&!visualOutfit)note='Traje de combate preparado; guarda-roupa preservado.';
+  if(!realOutfit&&!visualOutfit)note='Traje de combate preparado; guarda-roupa preservado.';if(realOutfit&&pieces.length)note='Traje completo: retira-o para visualizar as peças individuais.';
   if(r?.generic)note=[note,'Cajado genérico; usa uma imagem vertical transparente compatível quando disponível.'].filter(Boolean).join(' · ');
  }else if(pose==='auto'&&(r||l)){
   if(r?.id==='wand'&&l?.id==='book'){art='wand-book';show(r);show(l);}
@@ -239,7 +250,7 @@ function vynePlan(c,{outfit=pref(c).outfit,pose=pref(c).pose}={}){
  }
  const missing=other.filter(x=>!shown.has(x.it)).map(x=>x.it.name||'Objeto sem nome');
  for(const i of layout?.unplaced||[])missing.push(c.items[i].name||'Objeto sem nome');
- const text=[title,note,pose!=='auto'&&other.length?'Equipamento real mantido; oculto nesta vista.':'',pose==='auto'&&missing.length?'Sem pose 2D para: '+missing.join(', '):'',worn.length?worn.map(x=>x.it.name).join(', ')+(outfit.startsWith('under-')?' · equipada':' (sob o traje)'):''].filter(Boolean).join(' · ');
+ const text=[title,note,pose!=='auto'&&other.some(x=>!shown.has(x.it))?'Equipamento real mantido; restantes peças ocultas nesta vista.':'',pose==='auto'&&missing.length?'Sem pose 2D para: '+missing.join(', '):'',worn.length?worn.map(x=>x.it.name).join(', ')+(outfit.startsWith('under-')?' · equipada':' (sob o traje)'):''].filter(Boolean).join(' · ');
  return {art,title,text,count:shown.size,pose,legacy,modular,missing,shown:[...shown].map(x=>x.name)};
 }
 function staffLayer(group,staff,rig){
@@ -276,7 +287,23 @@ function mountVyneModular(stage,c,plan){
  if(custom&&layer&&typeof Image!=='undefined')customVyneStaff(group,layer,custom,rig).catch(()=>{});
  return {text:plan.text,count:plan.count,pose:'modular-staff'};
 }
+function mountVynePieces(stage,c,plan){
+ const {pieces,staff,custom}=plan.modular,rig=VYNE29_RIG;
+ const group=el('div','a2d-composition a2d-profile-vyne a2d-vyne27 a2d-vyne29');group.dataset.profile='vyne';group.dataset.pose='modular-pieces';group.dataset.poseMode=plan.pose;group.dataset.staff=staff||'';group.dataset.layers=Object.values(pieces).join(',');group.setAttribute('role','img');group.setAttribute('aria-label',(c.name||'Vyne')+' · '+plan.text);
+ const layer=staff?staffLayer(group,staff,rig):null;
+ if(layer)layer.onerror=()=>{if(group.isConnected){layer.remove();stage.append(el('p','gear-preview-message','Imagem do cajado indisponível.'));}};
+ const add=(id,z,cls='a2d-vyne29-piece')=>{const img=el('img',cls);img.src=src('vyne29-'+id+'.webp');img.alt='';img.draggable=false;img.decoding='async';img.dataset.piece=id;Object.assign(img.style,{inset:'0',width:'100%',height:'100%',zIndex:String(z)});img.onerror=()=>{if(group.isConnected){img.remove();stage.append(el('p','gear-preview-message','Imagem da peça indisponível: '+id));}};group.append(img);return img;};
+ add('base',1,'a2d-body');
+ // The base and clothing are registered to the same 768×1024 reference pose.
+ if(pieces.legs)add(pieces.legs,pieces.legs==='legs-skirt-violet'?4:2);
+ if(pieces.feet)add(pieces.feet,3);
+ if(pieces.body)add(pieces.body,5);
+ stage.replaceChildren(group);
+ if(custom&&layer&&typeof Image!=='undefined')customVyneStaff(group,layer,custom,rig).catch(()=>{});
+ return {text:plan.text,count:plan.count,pose:'modular-pieces'};
+}
 function mountVyne(stage,c,plan){
+ if(plan.modular?.outfit==='pieces')return mountVynePieces(stage,c,plan);
  if(plan.modular)return mountVyneModular(stage,c,plan);
  const group=el('div','a2d-composition a2d-profile-vyne a2d-vyne27');group.dataset.profile='vyne';group.dataset.pose=plan.art;group.dataset.poseMode=plan.pose;group.setAttribute('role','img');group.setAttribute('aria-label',(c.name||'Vyne')+' · '+plan.text);
  const body=el('img','a2d-body');body.alt='';body.decoding='async';body.draggable=false;body.src=src(vyneArtFile(plan.art));body.onerror=()=>{if(group.isConnected){body.onerror=null;body.src=src('vyne-mage.webp');stage.append(el('p','gear-preview-message','Não foi possível carregar esta pose.'));}};group.append(body);stage.replaceChildren(group);
@@ -335,11 +362,11 @@ function open(c,{onClose}={}){
    motionBox.hidden=false;
    const poses=el('div','a2d-choice a2d-vyne-poses');
    for(const [v,label] of VYNE_POSES){const b=btn(label,()=>{setPref(c,{pose:v});draw();});b.setAttribute('aria-pressed',String(p.pose===v));poses.append(b);}
-   motionBox.append(el('h3','','Pose'),poses,el('p','av-notice','Automática mostra os cajados e os trajes preparados. Descanso, Elegante e Perfil são vistas sem armas; o equipamento real mantém-se. O perfil usa o biquíni original sem perder o traje escolhido.'));
+   motionBox.append(el('h3','','Pose'),poses,el('p','av-notice','Automática mostra o equipamento real compatível. Descanso pode mostrar as peças individuais sem cajado; Elegante e Perfil são vistas sem armas. O perfil usa o biquíni original sem perder o traje escolhido.'));
    const pick=el('select','av-select');pick.setAttribute('aria-label','Traje visual da Vyne');
    for(const [v,label]of outfits(c))opt(pick,v,label);
-   pick.value=p.pose==='profile'?'bikini':p.outfit;pick.onchange=()=>{const v=pick.value;setPref(c,{outfit:v,pose:v==='mage'?'idle':'elegant'});draw();};
-   attireBox.append(el('h3','','Guarda-roupa visual'),pick,el('p','av-notice','Conjuntos visuais; não alteram os objetos do inventário. Em Automática, um traje equipado tem prioridade na pose de cajado.'));
+   pick.value=p.pose==='profile'?'bikini':p.outfit;pick.onchange=()=>{const v=pick.value;setPref(c,{outfit:v,pose:v==='modular'?'auto':v==='mage'?'idle':'elegant'});draw();};
+   attireBox.append(el('h3','','Guarda-roupa visual'),pick,el('p','av-notice','Escolhe Equipamento real para mostrar as peças individuais. As outras opções são conjuntos visuais e não alteram o inventário.'));
   }else if(id){const choices=el('div','a2d-choice');for(const [v,label] of outfits(c)){const b=btn(label,()=>{setPref(c,{outfit:v});draw();});b.setAttribute('aria-pressed',String(p.outfit===v));choices.append(b);}attireBox.append(el('h3','','Traje visual'),el('p','av-notice',id==='elyndar'?'Equipamento real mostra as peças do inventário. O traje original é mantido para as poses musicais antigas.':'Não altera o equipamento da ficha.'),choices);}
  }
  dialog.addEventListener('close',()=>{dialog.remove();active=null;try{onClose?.();}finally{focus?.focus?.({preventScroll:true});}},{once:true});
@@ -347,6 +374,7 @@ function open(c,{onClose}={}){
 }
 function itemArt(it,slot){
  if(!it)return null;
+ const piece29=vyne29Piece(it,slot);if(piece29)return src('icon-vyne29-'+piece29[0]+'.webp');
  const clothing28=vyne28Clothes(it);if(clothing28)return src('icon-vyne28-outfit-'+clothing28[0]+'.webp');
  const staff28=vyne28Staff(it);if(staff28)return src(staff28[0]==='stars'?'icon-vyne-staff.webp':'icon-vyne28-staff-'+staff28[0]+'.webp');
  const focus=vyneFocus(it,null,false);if(focus)return src('icon-vyne-'+focus.id+'.webp');
@@ -361,5 +389,5 @@ function itemArt(it,slot){
  if(clothing)return src('icon-'+clothing+'.webp');
  return null;
 }
-window.GrimorioAvatar2D=Object.freeze({itemArt,vynePlan,vyneFocus,vyne28Clothes,supported,profile,bindProfile,outfits,pref,setPref,scenePreference,scene,applyScene,getFit,actual,mount,open});
+window.GrimorioAvatar2D=Object.freeze({itemArt,vynePlan,vyneFocus,vyne28Clothes,vyne29Piece,supported,profile,bindProfile,outfits,pref,setPref,scenePreference,scene,applyScene,getFit,actual,mount,open});
 })();

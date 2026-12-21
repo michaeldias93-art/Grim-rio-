@@ -137,8 +137,9 @@ const VYNE_PACK=[
  ['sceptre','Cetro Arcano','Arma','right',0.55]
 ];
 const VYNE28_PACK=[["staff-nature","Cajado da Natureza","Arma","right",1.2],["staff-moon","Cajado da Lua","Arma","right",1.1],["staff-flame","Cajado da Chama","Arma","right",1.3],["staff-frost","Cajado da Geada","Arma","right",1.1],["staff-void","Cajado do Abismo","Arma","right",1.3],["outfit-azure","Traje arcano celeste","Vestuário","body",0.7],["outfit-forest","Traje de exploradora esmeralda","Vestuário","body",0.7],["outfit-burgundy","Traje de saia bordô","Vestuário","body",0.8],["outfit-ivory","Traje de cortesã marfim","Vestuário","body",0.7],["outfit-violet","Traje místico violeta","Vestuário","body",0.8]];
-const VYNE_ALL_PACK=[...VYNE_PACK,...VYNE28_PACK];
-const vyneId=key=>VYNE28_PACK.some(x=>x[0]===key)?'modular-vyne28-'+key+'-v1':'modular-vyne-'+key+'-v1';
+const VYNE29_PACK=[["top-ivory","Colete élfico de marfim","Vestuário","body",0.35],["top-burgundy","Colete élfico bordô","Vestuário","body",0.35],["top-forest","Colete élfico esmeralda","Vestuário","body",0.4],["legs-blue","Calças élficas da noite","Vestuário","legs",0.45],["legs-tan","Calças élficas de viagem","Vestuário","legs",0.45],["legs-skirt-wine","Saia élfica bordô","Vestuário","legs",0.35],["legs-skirt-violet","Saia élfica violeta","Vestuário","legs",0.5],["feet-brown","Botas élficas castanhas","Vestuário","feet",0.7],["feet-black","Botas élficas negras","Vestuário","feet",0.7],["feet-green","Botas élficas esmeralda","Vestuário","feet",0.7]];
+const VYNE_ALL_PACK=[...VYNE_PACK,...VYNE28_PACK,...VYNE29_PACK];
+const vyneId=key=>VYNE29_PACK.some(x=>x[0]===key)?'modular-vyne29-'+key+'-v1':VYNE28_PACK.some(x=>x[0]===key)?'modular-vyne28-'+key+'-v1':'modular-vyne-'+key+'-v1';
 const vyneEntry=(d,key)=>{const def=VYNE_ALL_PACK.find(x=>x[0]===key);return def&&d.entries.find(e=>e.id===vyneId(key)||norm(e.item.name)===norm(def[1])&&e.item.gearKind===def[3]);};
 async function addVynePack(){
  if(!admin)return err('Ativa a gestão local do DM.');
@@ -157,13 +158,13 @@ function openVynePack(c,onChanged){
  function show(){
   body.replaceChildren();
   if(!admin){body.append(el('p','','Ativa a gestão local do DM para atribuir estas armas.'),btn('Entrar em modo DM',()=>{setAdmin(true);show();},'cat-btn cat-primary'));return;}
-  body.append(el('p','','Adiciona os cajados e os trajes ao inventário e equipa-os. Os cinco novos trajes são conjuntos completos, combináveis com qualquer cajado preparado; a varinha e o grimório mantêm a pose original.'));
+  body.append(el('p','','Carregar peças base cria apenas modelos no catálogo. Atribuir (DM) entrega uma unidade à personagem. Coletes, calças, saias e botas são peças separadas; os trajes antigos continuam completos. As outras armas mágicas mantêm as poses originais.'));
   const add=btn('+ Carregar peças base',()=>run(add,msg,addVynePack,r=>{show();msg.textContent=r.added?'✓ '+r.added+' modelos adicionados.':'✓ Todos os modelos já existem.';}),'cat-btn cat-primary');body.append(add);
   const data=read();
   for(const [key,name,type,slot]of VYNE_ALL_PACK){const entry=vyneEntry(data,key);if(!entry)continue;
    const it=entry.item,row=el('div','cat-quick-instrument'),desc=el('div'),owned=ownsEntry(c,entry);
-   desc.append(el('strong','',it.name),el('small','',weight(it)+' · '+(slot==='right'?'Mão direita':slot==='body'?'Traje completo':'Mão esquerda')));
-   const action=btn(owned?'No inventário':'Adicionar',()=>run(action,msg,()=>assign(entry.id,c.id,1),()=>{onChanged?.();show();msg.textContent='✓ '+it.name+' no inventário.';}),'cat-btn');
+   desc.append(el('strong','',it.name),el('small','',weight(it)+' · '+(slot==='right'?'Mão direita':slot==='body'?(VYNE29_PACK.some(x=>x[0]===key)?'Colete':'Traje completo'):slot==='legs'?'Pernas':slot==='feet'?'Pés':'Mão esquerda')));
+   const action=btn(owned?'No inventário':'Atribuir (DM)',()=>run(action,msg,()=>assign(entry.id,c.id,1),()=>{onChanged?.();show();msg.textContent='✓ '+it.name+' no inventário.';}),'cat-btn');
    action.disabled=owned;row.append(pic(it),desc,action);body.append(row);
   }
   body.append(msg);

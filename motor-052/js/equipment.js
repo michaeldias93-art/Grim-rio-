@@ -106,7 +106,11 @@ async function change(c,index,slot,unequip=false,ask=msg=>confirm(msg)){
   else {it.equipped=true;if(slot)it[eqKey]=kind(it)==='both'?'both':slot;else delete it[eqKey];}
   if(!await save())throw Error('Não foi possível guardar. O equipamento anterior foi preservado.');
   // Equipping something in a hand returns Vyne to the corresponding automatic pose.
-  if(!unequip&&(['right','left'].includes(slot)||slot==='body'&&window.GrimorioAvatar2D?.vyne28Clothes(it))&&window.GrimorioAvatar2D?.profile(c)==='vyne')window.GrimorioAvatar2D.setPref(c,{pose:'auto'});
+  if(!unequip&&window.GrimorioAvatar2D?.profile(c)==='vyne'){
+   const a=window.GrimorioAvatar2D;
+   if(a.vyne29Piece?.(it,slot))a.setPref(c,{pose:'auto',outfit:'modular'});
+   else if(['right','left'].includes(slot)||slot==='body'&&a.vyne28Clothes(it))a.setPref(c,{pose:'auto'});
+  }
   for(const i of replaced)effect(c.items[i],false);
   if(!before[0].e||unequip)effect(it,!unequip);
   return result(true,unequip?'Desequipado: '+it.name:'Equipado: '+it.name);
