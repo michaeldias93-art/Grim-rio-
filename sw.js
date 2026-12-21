@@ -1,4 +1,4 @@
-const CACHE = 'grimorio-shell-06727-vyne-wardrobe-verified-v1';
+const CACHE = 'grimorio-shell-06727-vyne-wardrobe-verified-v2';
 const ROOT = new URL('./', self.location.href);
 const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css','motor-052/css/enchanted-crown.webp','motor-052/css/enchanted-desk.webp','motor-052/css/enchanted-settings.webp','motor-052/css/login-crown.webp','motor-052/css/login-desk.webp','motor-052/css/portal-frame.webp','motor-052/css/portal-button.webp','motor-052/css/portal-paper.webp', ...['logo','portal','desk','combat','bag','coins','party','map','book'].map(n=>'motor-052/css/grim-'+n+'.webp'), ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation','knowledge','soul','vitality','harmony','identity','art','salon','avatar-engine','avatar-scenes','avatar-glb','avatar','equipment','capacity','inventory-ui'].map(n=>'motor-052/js/'+n+'.js')];
 paths.push(...['combat','party','map','book','bag','coins','settings','frame'].map(n=>'motor-052/css/finish-'+n+'.webp'));
@@ -97,21 +97,41 @@ const RELEASE_HASHES = {
  "motor-052/css/avatar2d-icon-vyne-ritual-dagger.webp": "58a698bcddaeb4416f72380aa61a1a865a3ea16346152b9c5caedf83fb6d8b83",
  "motor-052/css/avatar2d-icon-vyne-sceptre.webp": "f7f29c0f20784fe6c6d3f33958ed33da4b20995d19cdf74d402ff42ff8f235e9"
 };
+// Download and verify in small groups: never activate a partially downloaded release.
+const hexHash=async response=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+async function prepareFile(cache,path){
+ const key=releaseURL(path), expected=RELEASE_HASHES[path];
+ let last;
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const url=new URL(key);
+   if(attempt)url.searchParams.set('grim_retry',Date.now()+'-'+attempt);
+   const response=await fetch(new Request(url.href,{cache:'reload'}));
+   if(!response.ok)throw Error('HTTP '+response.status);
+   if(expected && await hexHash(response.clone())!==expected)throw Error('conteúdo diferente da versão 0.6.7.27');
+   if(/\.webp$/.test(path) && /text\/html/i.test(response.headers.get('content-type')||''))throw Error('imagem não encontrada');
+   await cache.put(key,response);
+   return;
+  }catch(error){last=error;}
+ }
+ throw Error(path+': '+(last?.message||last));
+}
 self.addEventListener('install', event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   try{
-   await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));
-   // A GitHub Pages deployment may briefly contain files of two releases.
-   // Do not activate if the updated modules/art have not reached the server.
-   for(const [path,expected] of Object.entries(RELEASE_HASHES)){
-    const r=await cache.match(releaseURL(path));
-    if(!r)throw Error('Ficheiro em falta: '+path);
-    const digest=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());
-    const actual=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
-    if(actual!==expected)throw Error('Ficheiro de outra versão: '+path);
+   // Avoid a burst of 243 simultaneous downloads.
+   for(let i=0;i<paths.length;i+=6){
+    const results=await Promise.allSettled(paths.slice(i,i+6).map(p=>prepareFile(cache,p)));
+    const failure=results.find(r=>r.status==='rejected');
+    if(failure)throw failure.reason;
    }
-  }catch(e){await caches.delete(CACHE);throw e;}
+  }catch(error){
+   console.error('Grimório — preparação da versão 0.6.7.27:',error);
+   await caches.delete(CACHE);
+   try{for(const client of await self.clients.matchAll({includeUncontrolled:true,type:'window'}))client.postMessage({type:'GRIMORIO_UPDATE_ERROR',message:String(error.message||error)});}catch(_){}
+   throw error;
+  }
  })());
 });
 self.addEventListener('activate',event=>{
