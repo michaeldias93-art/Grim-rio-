@@ -660,3 +660,9 @@ html.grim-dashboard .grim-inventory-v2 .inv-hero{margin:0;padding:12px;border:1p
 .grim-gear-dialog .gear-icon.gear-item-art img{object-fit:contain;box-sizing:border-box;padding:3px}
 .inv-item-art{background-image:none!important;background-color:#101b16!important}
 .inv-item-art img{object-fit:contain!important;box-sizing:border-box;padding:3px}
+
+/* 0.6.7.27 · Vyne: fitted, transparent full-body pose views. */
+.a2d-vyne27 .a2d-body{object-fit:contain;inset:0;width:100%;height:100%;animation:none}
+.grim-avatar2d-dialog .a2d-vyne-poses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.grim-avatar2d-dialog .a2d-vyne-poses button{min-width:0;padding:10px 6px}
+.grim-avatar2d-dialog .a2d-stage:has(.a2d-vyne27) .a2d-composition{width:min(100%,420px,49dvh);max-height:none}
