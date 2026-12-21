@@ -29,6 +29,8 @@ function kind(it){
  if(kindSet.has(k)&&k!=='auto')return k;
  const n=normal(it?.name),t=normal(it?.type);
  if(['pocao','pergaminho','material'].includes(t))return 'none';
+ if(/\b(varinha|cetro)\b/.test(n)&&['arma','artefacto','objeto','objecto','ferramenta','outro',''].includes(t))return 'right';
+ if(/\b(grimorio|orbe)\b|\blivro (?:magico|arcano|de feiticos)\b|\bcristal (?:magico|arcano|de foco)\b/.test(n)&&['arma','artefacto','objeto','objecto','livro','outro',''].includes(t))return 'left';
  if(t==='instrumento'||(['','objeto','objecto','outro','ferramenta'].includes(t)&&/\b(alaude|guitarra|harpa|flauta|violino|pandeireta|lira|tambor|ocarina)\b/.test(n)))return 'both';
  if(/\b(escudo|broquel|shield)\b/.test(n)||t==='escudo')return 'left';
  if(/\b(mochila|bolsa|bornal|saco|alforge|backpack|bag|pouch)\b/.test(n)||['bolsa','mochila'].includes(t))return 'bag';
@@ -103,6 +105,8 @@ async function change(c,index,slot,unequip=false,ask=msg=>confirm(msg)){
   if(unequip){it.equipped=false;delete it[eqKey];}
   else {it.equipped=true;if(slot)it[eqKey]=kind(it)==='both'?'both':slot;else delete it[eqKey];}
   if(!await save())throw Error('Não foi possível guardar. O equipamento anterior foi preservado.');
+  // Equipping something in a hand returns Vyne to the corresponding automatic pose.
+  if(!unequip&&['right','left'].includes(slot)&&window.GrimorioAvatar2D?.profile(c)==='vyne')window.GrimorioAvatar2D.setPref(c,{pose:'auto'});
   for(const i of replaced)effect(c.items[i],false);
   if(!before[0].e||unequip)effect(it,!unequip);
   return result(true,unequip?'Desequipado: '+it.name:'Equipado: '+it.name);
@@ -131,8 +135,9 @@ function open(c){
  stage.setAttribute('role','button');stage.setAttribute('aria-label','Ver aparência e trajes');stage.tabIndex=0;stage.onclick=()=>previewBtn.onclick();stage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();previewBtn.onclick();}};
  const modelNote=el('small','gear-model-note',''),underwear=el('div','gear-underwear-slot');centre.append(stage,previewBtn);if(modeSwitch)centre.append(modeSwitch);centre.append(modelNote);
  const instrumentBtn=btn('+ Instrumentos',()=>{if(!working&&!closed)window.GrimorioCatalog?.openInstruments(c,()=>{render();renderApp();});},'gear-btn gear-instruments');
- if(window.GrimorioCatalog?.openInstruments)centre.append(instrumentBtn);
+ if(twoD?.profile(c)!=='vyne'&&window.GrimorioCatalog?.openInstruments)centre.append(instrumentBtn);
  const clothesBtn=btn('+ Equipamento 2D',()=>{if(!working&&!closed)window.GrimorioCatalog?.openModularPack(c,()=>{render();renderApp();});},'gear-btn gear-instruments gear-modular-pack');if(twoD?.profile(c)==='elyndar'&&window.GrimorioCatalog?.openModularPack)centre.append(clothesBtn);
+ if(twoD?.profile(c)==='vyne'&&window.GrimorioCatalog?.openVynePack){clothesBtn.textContent='+ Armas mágicas';clothesBtn.onclick=()=>{if(!working&&!closed)window.GrimorioCatalog.openVynePack(c,()=>{render();renderApp();});};centre.append(clothesBtn);}
  board.append(l,centre,r);
  const action=el('div','gear-action'), metrics=el('div','gear-metrics'),stats=el('div','gear-stats'),selectedTitle=el('h3','','Escolhe uma posição'),search=el('input','gear-search');search.type='search';search.placeholder='Pesquisar equipamento…';search.setAttribute('aria-label','Pesquisar equipamento compatível');
  const carry=el('div','gear-capacity');

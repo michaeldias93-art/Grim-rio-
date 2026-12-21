@@ -127,6 +127,47 @@ function entryForKey(id){const def=ELYNDAR_PACK.find(x=>x[0]===id);return def&&r
 function ownsEntry(c,e){return !!e&&c.items.some(it=>(it.gearCatalogId===e.id||norm(it.name)===norm(e.item.name))&&Number(it.qty)>0);}
 async function assignModularSet(c,set){if(!admin)return err('Ativa a gestão local do DM.');if(!db.characters.includes(c))return err('Personagem indisponível.');if(!Array.isArray(set)||!ELYNDAR_SETS.some(([, ...ids])=>ids.length===set.length&&ids.every((id,i)=>set[i]===id)))return err('Conjunto indisponível.');const entries=set.map(entryForKey);if(entries.some(e=>!e||!canUse(c,e.item)))return err('Carrega primeiro as peças base.');const items=[...c.items];let added=0;for(const e of entries){if(ownsEntry({...c,items},e))continue;const it=makeCopy(e,1);const check=window.GrimorioCapacity?.checkAddition({...c,items},-1,it);if(!check?.ok)return err(check?.message||'Motor de capacidade indisponível.');items.push(it);added++;}if(!added)return {ok:true,added:0};const r=await transact([[c,'items',items]]);return {...r,added:r.ok?added:0};}
 function openModularPack(c,onChanged){if(!c||!db.characters.some(x=>x.id===c.id))return;const {body}=dialog('Equipamento 2D · '+c.name),msg=message();const valid=new Set(ELYNDAR_PACK.map(x=>norm(x[1])));function show(){body.replaceChildren();if(!admin){body.append(el('p','','Ativa a gestão local do DM para atribuir estas peças.'),btn('Entrar em modo DM',()=>{setAdmin(true);show();},'cat-btn cat-primary'));return;}body.append(el('p','','As peças chegam ao inventário desequipadas. Equipa-as na posição correspondente.'));const add=btn('+ Carregar peças base',()=>run(add,msg,addModularPack,show),'cat-btn cat-primary');body.append(add);const sets=el('section','cat-pack-sets');sets.append(el('h3','','Conjuntos de roupa (5)'));for(const [title,...ids] of ELYNDAR_SETS){const entries=ids.map(entryForKey),owned=entries.every(e=>ownsEntry(c,e));const row=el('div','cat-quick-instrument cat-pack-set'),desc=el('div');desc.append(el('strong','',title),el('small','',ids.map(id=>ELYNDAR_PACK.find(x=>x[0]===id)[1]).join(' · ')));const action=btn(owned?'No inventário':'Adicionar conjunto',()=>run(action,msg,()=>assignModularSet(c,ids),()=>{onChanged?.();show();msg.textContent='✓ Conjunto '+title+' no inventário.';}),'cat-btn');action.disabled=owned||entries.some(e=>!e);row.append(desc,action);sets.append(row);}body.append(sets,el('h3','','Peças e armas individuais'));for(const entry of read().entries.filter(e=>(valid.has(norm(e.item.name))||e.id.startsWith('modular-elyndar-'))&&canUse(c,e.item))){const it=entry.item,row=el('div','cat-quick-instrument'),owned=c.items.some(x=>(x.gearCatalogId===entry.id||norm(x.name)===norm(it.name))&&Number(x.qty)>0),desc=el('div');desc.append(el('strong','',it.name),el('small','',weight(it)));const action=btn(owned?'No inventário':'Adicionar',()=>run(action,msg,()=>assign(entry.id,c.id,1),()=>{onChanged?.();show();msg.textContent='✓ '+it.name+' no inventário.';}),'cat-btn');action.disabled=owned;row.append(pic(it),desc,action);body.append(row);}body.append(msg);}show();}
+
+const VYNE_PACK=[
+ ['wand','Varinha Astral','Arma','right',0.15],
+ ['staff','Cajado das Estrelas','Arma','right',1.2],
+ ['book','Grimório Celestial','Livro','left',0.8],
+ ['orb','Orbe Celeste','Artefacto','left',0.35],
+ ['ritual-dagger','Adaga Ritual da Lua','Arma','right',0.25],
+ ['sceptre','Cetro Arcano','Arma','right',0.55]
+];
+const vyneEntry=(d,key)=>{const def=VYNE_PACK.find(x=>x[0]===key);return def&&d.entries.find(e=>e.id==='modular-vyne-'+key+'-v1'||norm(e.item.name)===norm(def[1])&&e.item.gearKind===def[3]);};
+async function addVynePack(){
+ if(!admin)return err('Ativa a gestão local do DM.');
+ try{const d=clone(read());let added=0;
+ for(const [key,name,type,gearKind,weightKg]of VYNE_PACK){
+  if(vyneEntry(d,key))continue;
+  const item=normalize({name,type,gearKind,weightKg,rarity:'Comum',bonus:[0,0,0,0,0,0],ac:0,catalogDetails:{description:'Equipamento arcano com pose ilustrada da Vyne. O DM pode definir as regras do objeto; sem bónus de combate automáticos.'}});
+  d.entries.push({id:'modular-vyne-'+key+'-v1',revision:1,published:true,item});added++;
+ }
+ if(!added)return {ok:true,added:0};const r=await transact([[db,'equipmentCatalog',d]]);return {...r,added:r.ok?added:0};
+ }catch(e){return err(e.message);}
+}
+function openVynePack(c,onChanged){
+ if(!c||!db.characters.some(x=>x.id===c.id))return;
+ const {body}=dialog('Armas mágicas · '+c.name),msg=message();
+ function show(){
+  body.replaceChildren();
+  if(!admin){body.append(el('p','','Ativa a gestão local do DM para atribuir estas armas.'),btn('Entrar em modo DM',()=>{setAdmin(true);show();},'cat-btn cat-primary'));return;}
+  body.append(el('p','','Carrega os seis modelos. Depois adiciona e equipa os objetos que quiseres nas mãos. A pose automática suporta varinha e grimório em simultâneo.'));
+  const add=btn('+ Carregar armas mágicas',()=>run(add,msg,addVynePack,r=>{show();msg.textContent=r.added?'✓ '+r.added+' modelos adicionados.':'✓ Os seis modelos já existem.';}),'cat-btn cat-primary');body.append(add);
+  const data=read();
+  for(const [key,name,type,slot]of VYNE_PACK){const entry=vyneEntry(data,key);if(!entry)continue;
+   const it=entry.item,row=el('div','cat-quick-instrument'),desc=el('div'),owned=ownsEntry(c,entry);
+   desc.append(el('strong','',it.name),el('small','',weight(it)+' · '+(slot==='right'?'Mão direita':'Mão esquerda')));
+   const action=btn(owned?'No inventário':'Adicionar',()=>run(action,msg,()=>assign(entry.id,c.id,1),()=>{onChanged?.();show();msg.textContent='✓ '+it.name+' no inventário.';}),'cat-btn');
+   action.disabled=owned;row.append(pic(it),desc,action);body.append(row);
+  }
+  body.append(msg);
+ }
+ show();
+}
+
 function adminDialog(){const {d,body}=dialog('Gestão local do DM');body.append(el('p','','Este modo permite gerir os modelos neste dispositivo. Ainda não existe autenticação de contas nem segurança entre jogadores.'),btn(admin?'Sair do modo DM':'Entrar em modo DM',()=>{setAdmin(!admin);d.close();render();}));if(admin)body.append(btn('Importar objeto existente',()=>{d.close();importExisting();}));body.append(btn('Definições da biblioteca',()=>{d.close();go('Mais');document.getElementById('equipment-catalog-settings')?.scrollIntoView({block:'start'});}));}
 function chooseCategory(){const {d,body}=dialog('Categorias');const list=el('div','cat-category-list');for(const [id,title] of cats)list.append(btn(title,()=>{filter=id;d.close();render();}));body.append(list);}
 function detail(entry){const it=entry.item,dd=it.catalogDetails||{},p=el('div','cat-inspect'),info=el('div','cat-inspect-info'),buttons=el('div','cat-inspect-buttons');p.append(pic(it,'cat-detail-image'),info,buttons);info.append(el('strong','',it.name),rarity(it),el('small','',weight(it)));if(dd.damage)info.append(el('small','','Dano '+dd.damage+(dd.damageType?' · '+dd.damageType:'')));if(admin&&!entry.published)info.append(el('small','cat-draft','Privado · DM'));buttons.append(btn('Ver ficha',()=>detailDialog(entry)));if(restricted(it))info.append(el('small','cat-draft',restriction(it)));if(admin){if(entry.id!==VYNE_ID)buttons.append(btn('Editar',()=>editor(entry)));buttons.append(btn('Atribuir',()=>assignDialog(entry),'cat-btn cat-primary'));}return p;}
@@ -158,7 +199,7 @@ async function seedVyne(){
  if(!owned){const copy=makeCopy(entry,1),check=window.GrimorioCapacity?.checkAddition(c,-1,copy);if(check?.ok)mods.push([c,'items',[...c.items,copy]]);}
  return transact(mods);
 }
-window.GrimorioCatalog=Object.freeze({seedVyne,read,isAdmin,setAdmin,availableEntries,fromItem,normalize,put,addInstrumentPack,openInstruments,addModularPack,assignModularSet,openModularPack,remove,assign,changeStyle,renderCatalog});
+window.GrimorioCatalog=Object.freeze({seedVyne,read,isAdmin,setAdmin,availableEntries,fromItem,normalize,put,addInstrumentPack,openInstruments,addModularPack,assignModularSet,openModularPack,addVynePack,openVynePack,remove,assign,changeStyle,renderCatalog});
 seedVyne().then(r=>{if(!r.ok)status(r.message);render();}).catch(e=>{status(e.message);render();});
 render();
 })();
