@@ -106,7 +106,7 @@ async function change(c,index,slot,unequip=false,ask=msg=>confirm(msg)){
   else {it.equipped=true;if(slot)it[eqKey]=kind(it)==='both'?'both':slot;else delete it[eqKey];}
   if(!await save())throw Error('Não foi possível guardar. O equipamento anterior foi preservado.');
   // Equipping something in a hand returns Vyne to the corresponding automatic pose.
-  if(!unequip&&['right','left'].includes(slot)&&window.GrimorioAvatar2D?.profile(c)==='vyne')window.GrimorioAvatar2D.setPref(c,{pose:'auto'});
+  if(!unequip&&(['right','left'].includes(slot)||slot==='body'&&window.GrimorioAvatar2D?.vyne28Clothes(it))&&window.GrimorioAvatar2D?.profile(c)==='vyne')window.GrimorioAvatar2D.setPref(c,{pose:'auto'});
   for(const i of replaced)effect(c.items[i],false);
   if(!before[0].e||unequip)effect(it,!unequip);
   return result(true,unequip?'Desequipado: '+it.name:'Equipado: '+it.name);
@@ -137,7 +137,7 @@ function open(c){
  const instrumentBtn=btn('+ Instrumentos',()=>{if(!working&&!closed)window.GrimorioCatalog?.openInstruments(c,()=>{render();renderApp();});},'gear-btn gear-instruments');
  if(twoD?.profile(c)!=='vyne'&&window.GrimorioCatalog?.openInstruments)centre.append(instrumentBtn);
  const clothesBtn=btn('+ Equipamento 2D',()=>{if(!working&&!closed)window.GrimorioCatalog?.openModularPack(c,()=>{render();renderApp();});},'gear-btn gear-instruments gear-modular-pack');if(twoD?.profile(c)==='elyndar'&&window.GrimorioCatalog?.openModularPack)centre.append(clothesBtn);
- if(twoD?.profile(c)==='vyne'&&window.GrimorioCatalog?.openVynePack){clothesBtn.textContent='+ Armas mágicas';clothesBtn.onclick=()=>{if(!working&&!closed)window.GrimorioCatalog.openVynePack(c,()=>{render();renderApp();});};centre.append(clothesBtn);}
+ if(twoD?.profile(c)==='vyne'&&window.GrimorioCatalog?.openVynePack){clothesBtn.textContent='+ Armas e trajes';clothesBtn.onclick=()=>{if(!working&&!closed)window.GrimorioCatalog.openVynePack(c,()=>{render();renderApp();});};centre.append(clothesBtn);}
  board.append(l,centre,r);
  const action=el('div','gear-action'), metrics=el('div','gear-metrics'),stats=el('div','gear-stats'),selectedTitle=el('h3','','Escolhe uma posição'),search=el('input','gear-search');search.type='search';search.placeholder='Pesquisar equipamento…';search.setAttribute('aria-label','Pesquisar equipamento compatível');
  const carry=el('div','gear-capacity');

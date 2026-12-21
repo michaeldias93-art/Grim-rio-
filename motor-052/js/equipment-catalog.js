@@ -136,30 +136,33 @@ const VYNE_PACK=[
  ['ritual-dagger','Adaga Ritual da Lua','Arma','right',0.25],
  ['sceptre','Cetro Arcano','Arma','right',0.55]
 ];
-const vyneEntry=(d,key)=>{const def=VYNE_PACK.find(x=>x[0]===key);return def&&d.entries.find(e=>e.id==='modular-vyne-'+key+'-v1'||norm(e.item.name)===norm(def[1])&&e.item.gearKind===def[3]);};
+const VYNE28_PACK=[["staff-nature","Cajado da Natureza","Arma","right",1.2],["staff-moon","Cajado da Lua","Arma","right",1.1],["staff-flame","Cajado da Chama","Arma","right",1.3],["staff-frost","Cajado da Geada","Arma","right",1.1],["staff-void","Cajado do Abismo","Arma","right",1.3],["outfit-azure","Traje arcano celeste","Vestuário","body",0.7],["outfit-forest","Traje de exploradora esmeralda","Vestuário","body",0.7],["outfit-burgundy","Traje de saia bordô","Vestuário","body",0.8],["outfit-ivory","Traje de cortesã marfim","Vestuário","body",0.7],["outfit-violet","Traje místico violeta","Vestuário","body",0.8]];
+const VYNE_ALL_PACK=[...VYNE_PACK,...VYNE28_PACK];
+const vyneId=key=>VYNE28_PACK.some(x=>x[0]===key)?'modular-vyne28-'+key+'-v1':'modular-vyne-'+key+'-v1';
+const vyneEntry=(d,key)=>{const def=VYNE_ALL_PACK.find(x=>x[0]===key);return def&&d.entries.find(e=>e.id===vyneId(key)||norm(e.item.name)===norm(def[1])&&e.item.gearKind===def[3]);};
 async function addVynePack(){
  if(!admin)return err('Ativa a gestão local do DM.');
  try{const d=clone(read());let added=0;
- for(const [key,name,type,gearKind,weightKg]of VYNE_PACK){
+ for(const [key,name,type,gearKind,weightKg]of VYNE_ALL_PACK){
   if(vyneEntry(d,key))continue;
   const item=normalize({name,type,gearKind,weightKg,rarity:'Comum',bonus:[0,0,0,0,0,0],ac:0,catalogDetails:{description:'Equipamento arcano com pose ilustrada da Vyne. O DM pode definir as regras do objeto; sem bónus de combate automáticos.'}});
-  d.entries.push({id:'modular-vyne-'+key+'-v1',revision:1,published:true,item});added++;
+  d.entries.push({id:vyneId(key),revision:1,published:true,item});added++;
  }
  if(!added)return {ok:true,added:0};const r=await transact([[db,'equipmentCatalog',d]]);return {...r,added:r.ok?added:0};
  }catch(e){return err(e.message);}
 }
 function openVynePack(c,onChanged){
  if(!c||!db.characters.some(x=>x.id===c.id))return;
- const {body}=dialog('Armas mágicas · '+c.name),msg=message();
+ const {body}=dialog('Armas e trajes · '+c.name),msg=message();
  function show(){
   body.replaceChildren();
   if(!admin){body.append(el('p','','Ativa a gestão local do DM para atribuir estas armas.'),btn('Entrar em modo DM',()=>{setAdmin(true);show();},'cat-btn cat-primary'));return;}
-  body.append(el('p','','Carrega os seis modelos. Depois adiciona e equipa os objetos que quiseres nas mãos. A pose automática suporta varinha e grimório em simultâneo.'));
-  const add=btn('+ Carregar armas mágicas',()=>run(add,msg,addVynePack,r=>{show();msg.textContent=r.added?'✓ '+r.added+' modelos adicionados.':'✓ Os seis modelos já existem.';}),'cat-btn cat-primary');body.append(add);
+  body.append(el('p','','Adiciona os cajados e os trajes ao inventário e equipa-os. Os cinco novos trajes são conjuntos completos, combináveis com qualquer cajado preparado; a varinha e o grimório mantêm a pose original.'));
+  const add=btn('+ Carregar peças base',()=>run(add,msg,addVynePack,r=>{show();msg.textContent=r.added?'✓ '+r.added+' modelos adicionados.':'✓ Todos os modelos já existem.';}),'cat-btn cat-primary');body.append(add);
   const data=read();
-  for(const [key,name,type,slot]of VYNE_PACK){const entry=vyneEntry(data,key);if(!entry)continue;
+  for(const [key,name,type,slot]of VYNE_ALL_PACK){const entry=vyneEntry(data,key);if(!entry)continue;
    const it=entry.item,row=el('div','cat-quick-instrument'),desc=el('div'),owned=ownsEntry(c,entry);
-   desc.append(el('strong','',it.name),el('small','',weight(it)+' · '+(slot==='right'?'Mão direita':'Mão esquerda')));
+   desc.append(el('strong','',it.name),el('small','',weight(it)+' · '+(slot==='right'?'Mão direita':slot==='body'?'Traje completo':'Mão esquerda')));
    const action=btn(owned?'No inventário':'Adicionar',()=>run(action,msg,()=>assign(entry.id,c.id,1),()=>{onChanged?.();show();msg.textContent='✓ '+it.name+' no inventário.';}),'cat-btn');
    action.disabled=owned;row.append(pic(it),desc,action);body.append(row);
   }
