@@ -1,4 +1,4 @@
-const CACHE = 'grimorio-shell-06729-vyne-pieces-verified-v1';
+const CACHE = 'grimorio-shell-06730-vyne-focus-verified-v1';
 const ROOT = new URL('./', self.location.href);
 const paths = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png','offline.js','motor-052/css/base.css','motor-052/css/enchanted-crown.webp','motor-052/css/enchanted-desk.webp','motor-052/css/enchanted-settings.webp','motor-052/css/login-crown.webp','motor-052/css/login-desk.webp','motor-052/css/portal-frame.webp','motor-052/css/portal-button.webp','motor-052/css/portal-paper.webp', ...['logo','portal','desk','combat','bag','coins','party','map','book'].map(n=>'motor-052/css/grim-'+n+'.webp'), ...['database','boot','core','atlas-audio','storage','characters','migration','themes','backgrounds','portraits','heraldry','animations','navigation','knowledge','soul','vitality','harmony','identity','art','salon','avatar-engine','avatar-scenes','avatar-glb','avatar','equipment','capacity','inventory-ui'].map(n=>'motor-052/js/'+n+'.js')];
 paths.push(...['combat','party','map','book','bag','coins','settings','frame'].map(n=>'motor-052/css/finish-'+n+'.webp'));
@@ -17,16 +17,17 @@ paths.push(...["motor-052/css/avatar2d-icon-boots-dark.webp","motor-052/css/avat
 paths.push(...["motor-052/css/avatar2d-vyne27-wand.webp","motor-052/css/avatar2d-vyne27-staff.webp","motor-052/css/avatar2d-vyne27-book.webp","motor-052/css/avatar2d-vyne27-orb.webp","motor-052/css/avatar2d-vyne27-ritual-dagger.webp","motor-052/css/avatar2d-vyne27-sceptre.webp","motor-052/css/avatar2d-vyne27-idle.webp","motor-052/css/avatar2d-vyne27-wand-book.webp","motor-052/css/avatar2d-vyne27-swim-navy.webp","motor-052/css/avatar2d-vyne27-skirt-long.webp","motor-052/css/avatar2d-vyne27-skirt-short.webp","motor-052/css/avatar2d-vyne27-trousers-travel.webp","motor-052/css/avatar2d-vyne27-trousers-court.webp","motor-052/css/avatar2d-vyne27-swim-green.webp","motor-052/css/avatar2d-vyne27-swim-red.webp","motor-052/css/avatar2d-vyne27-bikini-gold.webp","motor-052/css/avatar2d-vyne27-bikini-pearl.webp","motor-052/css/avatar2d-vyne27-under-navy.webp","motor-052/css/avatar2d-vyne27-under-red.webp","motor-052/css/avatar2d-vyne27-under-ivory.webp","motor-052/css/avatar2d-vyne27-profile.webp","motor-052/css/avatar2d-vyne27-bikini-navy.webp","motor-052/css/avatar2d-icon-vyne-wand.webp","motor-052/css/avatar2d-icon-vyne-staff.webp","motor-052/css/avatar2d-icon-vyne-book.webp","motor-052/css/avatar2d-icon-vyne-orb.webp","motor-052/css/avatar2d-icon-vyne-ritual-dagger.webp","motor-052/css/avatar2d-icon-vyne-sceptre.webp"]);
 paths.push(...["motor-052/css/avatar2d-icon-vyne28-outfit-azure.webp","motor-052/css/avatar2d-icon-vyne28-outfit-burgundy.webp","motor-052/css/avatar2d-icon-vyne28-outfit-forest.webp","motor-052/css/avatar2d-icon-vyne28-outfit-ivory.webp","motor-052/css/avatar2d-icon-vyne28-outfit-violet.webp","motor-052/css/avatar2d-icon-vyne28-staff-flame.webp","motor-052/css/avatar2d-icon-vyne28-staff-frost.webp","motor-052/css/avatar2d-icon-vyne28-staff-moon.webp","motor-052/css/avatar2d-icon-vyne28-staff-nature.webp","motor-052/css/avatar2d-icon-vyne28-staff-stars.webp","motor-052/css/avatar2d-icon-vyne28-staff-void.webp","motor-052/css/avatar2d-vyne28-outfit-azure.webp","motor-052/css/avatar2d-vyne28-outfit-burgundy.webp","motor-052/css/avatar2d-vyne28-outfit-forest.webp","motor-052/css/avatar2d-vyne28-outfit-ivory.webp","motor-052/css/avatar2d-vyne28-outfit-violet.webp","motor-052/css/avatar2d-vyne28-staff-flame.webp","motor-052/css/avatar2d-vyne28-staff-frost.webp","motor-052/css/avatar2d-vyne28-staff-moon.webp","motor-052/css/avatar2d-vyne28-staff-nature.webp","motor-052/css/avatar2d-vyne28-staff-stars.webp","motor-052/css/avatar2d-vyne28-staff-void.webp"]);
 paths.push(...["motor-052/css/avatar2d-icon-vyne29-feet-black.webp","motor-052/css/avatar2d-icon-vyne29-feet-brown.webp","motor-052/css/avatar2d-icon-vyne29-feet-green.webp","motor-052/css/avatar2d-icon-vyne29-legs-blue.webp","motor-052/css/avatar2d-icon-vyne29-legs-skirt-violet.webp","motor-052/css/avatar2d-icon-vyne29-legs-skirt-wine.webp","motor-052/css/avatar2d-icon-vyne29-legs-tan.webp","motor-052/css/avatar2d-icon-vyne29-top-burgundy.webp","motor-052/css/avatar2d-icon-vyne29-top-forest.webp","motor-052/css/avatar2d-icon-vyne29-top-ivory.webp","motor-052/css/avatar2d-vyne29-base.webp","motor-052/css/avatar2d-vyne29-feet-black.webp","motor-052/css/avatar2d-vyne29-feet-brown.webp","motor-052/css/avatar2d-vyne29-feet-green.webp","motor-052/css/avatar2d-vyne29-legs-blue.webp","motor-052/css/avatar2d-vyne29-legs-skirt-violet.webp","motor-052/css/avatar2d-vyne29-legs-skirt-wine.webp","motor-052/css/avatar2d-vyne29-legs-tan.webp","motor-052/css/avatar2d-vyne29-top-burgundy.webp","motor-052/css/avatar2d-vyne29-top-forest.webp","motor-052/css/avatar2d-vyne29-top-ivory.webp"]);
-const releaseURL=p=>new URL(/\.(js|css)$/.test(p)?p+'?v=06729':p,ROOT).href;
+paths.push(...["motor-052/css/avatar2d-icon-vyne30-focus-book-ember.webp","motor-052/css/avatar2d-icon-vyne30-focus-book.webp","motor-052/css/avatar2d-icon-vyne30-focus-orb-moon.webp","motor-052/css/avatar2d-icon-vyne30-focus-orb.webp","motor-052/css/avatar2d-icon-vyne30-focus-ritual-dagger-ember.webp","motor-052/css/avatar2d-icon-vyne30-focus-ritual-dagger.webp","motor-052/css/avatar2d-icon-vyne30-focus-sceptre-moon.webp","motor-052/css/avatar2d-icon-vyne30-focus-sceptre.webp","motor-052/css/avatar2d-icon-vyne30-focus-wand-frost.webp","motor-052/css/avatar2d-icon-vyne30-focus-wand.webp","motor-052/css/avatar2d-vyne30-focus-book-ember.webp","motor-052/css/avatar2d-vyne30-focus-book.webp","motor-052/css/avatar2d-vyne30-focus-orb-moon.webp","motor-052/css/avatar2d-vyne30-focus-orb.webp","motor-052/css/avatar2d-vyne30-focus-ritual-dagger-ember.webp","motor-052/css/avatar2d-vyne30-focus-ritual-dagger.webp","motor-052/css/avatar2d-vyne30-focus-sceptre-moon.webp","motor-052/css/avatar2d-vyne30-focus-sceptre.webp","motor-052/css/avatar2d-vyne30-focus-wand-frost.webp","motor-052/css/avatar2d-vyne30-focus-wand.webp","motor-052/css/avatar2d-vyne30-left-azure.webp","motor-052/css/avatar2d-vyne30-left-burgundy.webp","motor-052/css/avatar2d-vyne30-left-forest.webp","motor-052/css/avatar2d-vyne30-left-ivory.webp","motor-052/css/avatar2d-vyne30-left-pieces.webp","motor-052/css/avatar2d-vyne30-left-violet.webp"]);
+const releaseURL=p=>new URL(/\.(js|css)$/.test(p)?p+'?v=06730':p,ROOT).href;
 const urls = paths.map(releaseURL);
 const index = urls[0];
 const RELEASE_HASHES = {
- "index.html": "e06fd2fdb6ccbc44401e5d9523a75935730ba508590ea801d7e010651fb4c528",
- "offline.js": "b1662323819337429fafe150a526857e49e08c4f8d54de8d41047eccf1cc91f8",
- "motor-052/js/boot.js": "532556e59e0414a5439486a8d3f9cd3d3f6850d5dd5997912f84240836af9ab8",
- "motor-052/js/avatar-2d.js": "3f10205b0cf854f78364bf8f58330f07200598cb6c33a5a3e58c0a86d31ab9e5",
+ "index.html": "7fecb39aff4e15936b04129a9a886ba944b03e32c1d618cec445c21249e7bce9",
+ "offline.js": "04a40edad378c02a1611b4a923276884ac694c635ce3b07d05ed413b053493be",
+ "motor-052/js/boot.js": "c104e16ea260ce0133c2deff08dc40b1cbb33ffa6c4771ed8a0141f36ee3fc0e",
+ "motor-052/js/avatar-2d.js": "277b9f52b5d7362eb1c2db039872ee905163ddcd0234128cc8d8e04f942d9be6",
  "motor-052/js/equipment.js": "f81e8f79bf85cf2edfa2e1f7fe1738dd955d3e0bc9437d6ce240d2cc6030e181",
- "motor-052/js/equipment-catalog.js": "375f8477d9ed30614a5c10a705af6f4056a9ebf336ee52250fed43abe41cfca7",
+ "motor-052/js/equipment-catalog.js": "db024efe77ae69486e5431cc52747d02a1841f122d20398d05c61a8f0585a1e0",
  "motor-052/js/core.js": "36f698ded7df67bc9b855963f677e2dcc11476b1e11abc45a7e0f67d809cc1a9",
  "motor-052/js/inventory-ui.js": "95db65cde5beea3e65930d7b5359d4ad76892c2d6a22361eda906813bd2f6fec",
  "motor-052/js/guild-chest.js": "b976353816283d290080159055ac2c673d300fa4293c4688def2237bc6edf299",
@@ -140,7 +141,33 @@ const RELEASE_HASHES = {
  "motor-052/css/avatar2d-vyne29-legs-tan.webp": "c40ea0e2369350bcf35d48d351d311c334e0d61ade3d143d738edfe9d1de6d88",
  "motor-052/css/avatar2d-vyne29-top-burgundy.webp": "983624cc7cc552671950f6d9b7a35efdb1f3a4b5373f7de497f93b51490e2598",
  "motor-052/css/avatar2d-vyne29-top-forest.webp": "3ad9d8a347b435284effb607925b1eca1a47fd90875494a694178f7fbe586a0f",
- "motor-052/css/avatar2d-vyne29-top-ivory.webp": "9e6044f69c29b1771ad8244525f83a3f1b478fb19e4b2f384da16c62145e2364"
+ "motor-052/css/avatar2d-vyne29-top-ivory.webp": "9e6044f69c29b1771ad8244525f83a3f1b478fb19e4b2f384da16c62145e2364",
+ "motor-052/css/avatar2d-icon-vyne30-focus-book-ember.webp": "54e326154cf6e244c2cbde591a4c3d37530eebec03770ff79a0d4e1497d754c0",
+ "motor-052/css/avatar2d-icon-vyne30-focus-book.webp": "ede218f69dfdf94df99a657d2c8d7178c0df8ff4e49f2e1dbba0bab3609f4baf",
+ "motor-052/css/avatar2d-icon-vyne30-focus-orb-moon.webp": "ac1f6f9ed8f76c160608597914d5b5897d2d3c916fa6d074c367dd45edfe4a5c",
+ "motor-052/css/avatar2d-icon-vyne30-focus-orb.webp": "a5bd6928271062f18b53674cb08beb02f927055932fdd8a8e3286bafb4cb6d50",
+ "motor-052/css/avatar2d-icon-vyne30-focus-ritual-dagger-ember.webp": "03069b4d119fb1c58cb509c94a9524adf18898feefcb6046376fd2e9378e7474",
+ "motor-052/css/avatar2d-icon-vyne30-focus-ritual-dagger.webp": "34c5ffce165c5f9fef31830c45c4726804a8d6ac8f3f8487e5dfbd4829cb1d4b",
+ "motor-052/css/avatar2d-icon-vyne30-focus-sceptre-moon.webp": "773a366f66c14336b7e82051fb822d3795ce9dc6e69b0b8f3f101062893ef423",
+ "motor-052/css/avatar2d-icon-vyne30-focus-sceptre.webp": "432f96af3ace58415b135c62273a539d47d06d8f34098401a94451e355987726",
+ "motor-052/css/avatar2d-icon-vyne30-focus-wand-frost.webp": "92f2852c77e30c4b75dff89aaad305e2c77c9430c9b4082a0f1fb074cf3c1304",
+ "motor-052/css/avatar2d-icon-vyne30-focus-wand.webp": "cdb3ffde5841912f1105251eab07350a4966aa7eac3e362bee95f05ab8cf9154",
+ "motor-052/css/avatar2d-vyne30-focus-book-ember.webp": "32d7ac0cfcc1c014f184fda0c44d2b1634b6ae205240aa1710b59756ec7debc0",
+ "motor-052/css/avatar2d-vyne30-focus-book.webp": "ef2c780fbc8c6364634219f2e7aab9d4f840715c0349b489df4a4417d0830dd7",
+ "motor-052/css/avatar2d-vyne30-focus-orb-moon.webp": "a60b37a565863adaf667e221b2f1fa5d7802640e19c3cc9c60e04e2ceec3f182",
+ "motor-052/css/avatar2d-vyne30-focus-orb.webp": "11c1325e2013844b58bfdb9a34ae4982c9c4cb204e33b1953614f91604008884",
+ "motor-052/css/avatar2d-vyne30-focus-ritual-dagger-ember.webp": "205338e612f1eba9db6af55652ec764953b96addb57ea250730ae2263471d91b",
+ "motor-052/css/avatar2d-vyne30-focus-ritual-dagger.webp": "69e4dc063b91f721878d693a64f81009558a1f07d14f68d85024eeaa4eec98e1",
+ "motor-052/css/avatar2d-vyne30-focus-sceptre-moon.webp": "d23fa0a7ef3bb7c13528b27ca8f5d955080043727c0ce4907ed5890850575412",
+ "motor-052/css/avatar2d-vyne30-focus-sceptre.webp": "509abebe6b4721d3a889ff39da098289e5d986c577755e99fbbb12bb7262f58d",
+ "motor-052/css/avatar2d-vyne30-focus-wand-frost.webp": "0892d80f2cf2aa78d77b3f15ff5166a0ac87da694b52c8c9d3ac1b965783b563",
+ "motor-052/css/avatar2d-vyne30-focus-wand.webp": "24f17b3edceb5c584d640fc7f657ccc8cb15948a67246c5e6f0c5ea094b19854",
+ "motor-052/css/avatar2d-vyne30-left-azure.webp": "668f5a6e820cd349c13c1ed7d72f7b8ff493b2678dddffa058782416eb99de44",
+ "motor-052/css/avatar2d-vyne30-left-burgundy.webp": "2f5f5578abf2135b42d41a74709b20833352fe9d4c621e59296e6bb90c435b12",
+ "motor-052/css/avatar2d-vyne30-left-forest.webp": "696a4025a4c99f7c52c5b6762a26d356d67588724d870238aec7e2deb0477984",
+ "motor-052/css/avatar2d-vyne30-left-ivory.webp": "3280ee3568c111e48b43b0c38a75ce9fe24a82d01208fc27348b0c4042bcffc7",
+ "motor-052/css/avatar2d-vyne30-left-pieces.webp": "fc986f37d1212462576bff2f0e3af342b24a9f712430ff3229d4ed60eba36d59",
+ "motor-052/css/avatar2d-vyne30-left-violet.webp": "1271c4b92cb9dc1a64ba6ff2f297bd83119c18a0fad46d9c63615d7e16ff818f"
 };
 // Download and verify in small groups: never activate a partially downloaded release.
 const hexHash=async response=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
@@ -153,7 +180,7 @@ async function prepareFile(cache,path){
    if(attempt)url.searchParams.set('grim_retry',Date.now()+'-'+attempt);
    const response=await fetch(new Request(url.href,{cache:'reload'}));
    if(!response.ok)throw Error('HTTP '+response.status);
-   if(expected && await hexHash(response.clone())!==expected)throw Error('conteúdo diferente da versão 0.6.7.29');
+   if(expected && await hexHash(response.clone())!==expected)throw Error('conteúdo diferente da versão 0.6.7.30');
    if(/\.webp$/.test(path) && /text\/html/i.test(response.headers.get('content-type')||''))throw Error('imagem não encontrada');
    await cache.put(key,response);
    return;
@@ -165,14 +192,14 @@ self.addEventListener('install', event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   try{
-   // Avoid a burst of 286 simultaneous downloads.
+   // Avoid a burst of 312 simultaneous downloads.
    for(let i=0;i<paths.length;i+=6){
     const results=await Promise.allSettled(paths.slice(i,i+6).map(p=>prepareFile(cache,p)));
     const failure=results.find(r=>r.status==='rejected');
     if(failure)throw failure.reason;
    }
   }catch(error){
-   console.error('Grimório — preparação da versão 0.6.7.29:',error);
+   console.error('Grimório — preparação da versão 0.6.7.30:',error);
    await caches.delete(CACHE);
    try{for(const client of await self.clients.matchAll({includeUncontrolled:true,type:'window'}))client.postMessage({type:'GRIMORIO_UPDATE_ERROR',message:String(error.message||error)});}catch(_){}
    throw error;
@@ -205,4 +232,4 @@ self.addEventListener('message',event=>{
  if(event.data?.type==='GRIMORIO_ACTIVATE') event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.7.29',notes:["Vyne: roupa modular em três posições reais — colete, pernas e pés.","Dez peças individuais com ícones próprios, seis cajados compatíveis e traje base sem equipamento.","As peças são modelos do catálogo até serem atribuídas pelo DM; não há recompensas automáticas.","Trajes completos e poses mágicas anteriores preservados. 3D continua desativado."]});});
+self.addEventListener('message',e=>{if(e.data?.type==='GRIMORIO_VERSION') e.ports[0]?.postMessage({version:'0.6.7.30',notes:["Vyne: varinhas, cetros, adagas rituais, grimórios e orbes em camadas com encaixe nas mãos.","Cinco novos modelos com ícones próprios; combinação de arma mágica na direita e grimório/orbe na esquerda.","As dez peças individuais e os cinco trajes completos continuam compatíveis. O DM atribui os artigos, sem recompensa automática.","3D continua desativado; dados dos aventureiros preservados."]});});
