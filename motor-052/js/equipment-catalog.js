@@ -173,6 +173,43 @@ function openVynePack(c,onChanged){
  show();
 }
 
+
+const BARRIL34_PACK=[["ashes-sword","Espada das Cinzas","Arma","weapon",1.4],["round-dragon-shield","Escudo Redondo Dracónico","Escudo","left",2.2],["frost-greatsword","Montante Rúnico da Geada","Arma","both",3],["amethyst-staff","Cajado de Ametista","Arma","right",1.4],["emerald-grimoire","Grimório Esmeralda","Livro","left",0.8],["turquoise-sceptre","Cetro de Turquesa","Arma","right",0.7],["amber-orb","Orbe de Âmbar","Artefacto","left",0.45],["explorer-top","Colete do Explorador Dracónico","Vestuário","body",0.6],["noble-top","Colete do Nobre Dracónico","Vestuário","body",0.55],["hunter-top","Colete do Caçador Dracónico","Vestuário","body",0.65],["obsidian-top","Peitoral de Escamas de Obsidiana","Armadura","body",2.2],["astral-top","Traje Arcano das Constelações","Vestuário","body",0.8],["tavern-top","Colete de Taberna Dracónico","Vestuário","body",0.55],["explorer-legs","Calças do Explorador Dracónico","Vestuário","legs",0.8],["noble-legs","Calças do Nobre Dracónico","Vestuário","legs",0.8],["hunter-legs","Calças do Caçador Dracónico","Vestuário","legs",0.8],["obsidian-legs","Calças de Escamas de Obsidiana","Vestuário","legs",0.9],["astral-legs","Calças Arcanas das Constelações","Vestuário","legs",0.8],["tavern-legs","Calças de Taberna Dracónicas","Vestuário","legs",0.8],["explorer-feet","Botas do Explorador Dracónico","Vestuário","feet",0.9],["noble-feet","Botas do Nobre Dracónico","Vestuário","feet",0.9],["hunter-feet","Botas do Caçador Dracónico","Vestuário","feet",1],["obsidian-feet","Botas de Escamas de Obsidiana","Vestuário","feet",1.1],["astral-feet","Botas Arcanas das Constelações","Vestuário","feet",0.9],["tavern-feet","Botas de Taberna Dracónicas","Vestuário","feet",0.9]];
+const BARRIL34_KEYS=new Set(BARRIL34_PACK.map(x=>x[0]));
+const BARRIL31_PACK=[["top-pact","Colete do Pacto","Vestuário","body",0.9],["top-travel","Gibão rubro de viagem","Vestuário","body",0.85],["top-scale","Peitoral leve de escamas negras","Armadura","body",2.2],["legs-black","Calças de couro do Pacto","Vestuário","legs",0.8],["legs-brown","Calças dracónicas de viagem","Vestuário","legs",0.8],["legs-ruby","Calças rúnicas rubras","Vestuário","legs",0.9],["feet-black","Botas dracónicas negras","Vestuário","feet",0.9],["feet-bronze","Botas dracónicas de bronze","Vestuário","feet",1.1],["feet-ruby","Botas dracónicas rubras","Vestuário","feet",1],["pact-blade","Espada do Pacto Dracónico","Arma","weapon",1.5],["obsidian-dagger","Adaga de Obsidiana Dracónica","Arma","weapon",0.35],["ember-staff","Cajado das Brasas Dracónicas","Arma","right",1.4],["pact-sceptre","Cetro do Pacto Dracónico","Arma","right",0.7],["dragon-shield","Escudo Dracónico","Escudo","left",2.2],["ember-book","Grimório do Pacto","Livro","left",0.9],["ember-orb","Orbe das Brasas","Artefacto","left",0.45],["greatsword","Montante Dracónico do Pacto","Arma","both",3],...BARRIL34_PACK];
+const barrilId=key=>'modular-barril'+(BARRIL34_KEYS.has(key)?'34':'31')+'-'+key+'-v1';
+const barrilEntry=(d,key)=>{const def=BARRIL31_PACK.find(x=>x[0]===key);return def&&d.entries.find(e=>e.id===barrilId(key)||norm(e.item.name)===norm(def[1])&&e.item.gearKind===def[3]);};
+async function addBarrilPack(){
+ if(!admin)return err('Ativa a gestão local do DM.');
+ try{const d=clone(read());let added=0;
+ for(const [key,name,type,gearKind,weightKg]of BARRIL31_PACK){
+  if(barrilEntry(d,key))continue;
+  const item=normalize({name,type,gearKind,weightKg,rarity:'Comum',bonus:[0,0,0,0,0,0],ac:0,catalogDetails:{description:'Modelo de equipamento com encaixe ilustrado do Barril Pilus. O DM define a proficiência e os efeitos do objeto; sem bónus de combate automáticos.'}});
+  d.entries.push({id:barrilId(key),revision:1,published:true,item});added++;
+ }
+ if(!added)return {ok:true,added:0};const r=await transact([[db,'equipmentCatalog',d]]);return {...r,added:r.ok?added:0};
+ }catch(e){return err(e.message);}
+}
+function openBarrilPack(c,onChanged){
+ if(!c||!db.characters.some(x=>x.id===c.id))return;
+ const {body}=dialog('Armas e trajes · '+c.name),msg=message();
+ function show(){
+  body.replaceChildren();
+  if(!admin){body.append(el('p','','Ativa a gestão local do DM para atribuir equipamentos.'),btn('Entrar em modo DM',()=>{setAdmin(true);show();},'cat-btn cat-primary'));return;}
+  body.append(el('p','','25 modelos novos e 17 anteriores. Carregar peças base cria os modelos no catálogo, não os entrega ao aventureiro. Atribuir (DM) entrega uma unidade; a aquisição definitiva será através do jogo.')); 
+  const add=btn('+ Carregar peças base',()=>run(add,msg,addBarrilPack,r=>{show();msg.textContent=r.added?'✓ '+r.added+' modelos adicionados.':'✓ Todos os modelos já existem.';}),'cat-btn cat-primary');body.append(add);
+  const data=read();
+  for(const [key,name,type,slot]of [...BARRIL34_PACK,...BARRIL31_PACK.filter(d=>!BARRIL34_KEYS.has(d[0]))]){const entry=barrilEntry(data,key);if(!entry)continue;
+   const it=entry.item,row=el('div','cat-quick-instrument'),desc=el('div'),owned=ownsEntry(c,entry);
+   desc.append(el('strong','',it.name),el('small','',weight(it)+' · '+({right:'Mão direita',left:'Mão esquerda',weapon:'Uma mão',both:'Duas mãos',body:'Tronco',legs:'Pernas',feet:'Pés'}[slot]||slot)));
+   const action=btn(owned?'No inventário':'Atribuir (DM)',()=>run(action,msg,()=>assign(entry.id,c.id,1),()=>{onChanged?.();show();msg.textContent='✓ '+it.name+' no inventário.';}),'cat-btn');
+   action.disabled=owned;row.append(pic(it),desc,action);body.append(row);
+  }
+  body.append(msg);
+ }
+ show();
+}
+
 function adminDialog(){const {d,body}=dialog('Gestão local do DM');body.append(el('p','','Este modo permite gerir os modelos neste dispositivo. Ainda não existe autenticação de contas nem segurança entre jogadores.'),btn(admin?'Sair do modo DM':'Entrar em modo DM',()=>{setAdmin(!admin);d.close();render();}));if(admin)body.append(btn('Importar objeto existente',()=>{d.close();importExisting();}));body.append(btn('Definições da biblioteca',()=>{d.close();go('Mais');document.getElementById('equipment-catalog-settings')?.scrollIntoView({block:'start'});}));}
 function chooseCategory(){const {d,body}=dialog('Categorias');const list=el('div','cat-category-list');for(const [id,title] of cats)list.append(btn(title,()=>{filter=id;d.close();render();}));body.append(list);}
 function detail(entry){const it=entry.item,dd=it.catalogDetails||{},p=el('div','cat-inspect'),info=el('div','cat-inspect-info'),buttons=el('div','cat-inspect-buttons');p.append(pic(it,'cat-detail-image'),info,buttons);info.append(el('strong','',it.name),rarity(it),el('small','',weight(it)));if(dd.damage)info.append(el('small','','Dano '+dd.damage+(dd.damageType?' · '+dd.damageType:'')));if(admin&&!entry.published)info.append(el('small','cat-draft','Privado · DM'));buttons.append(btn('Ver ficha',()=>detailDialog(entry)));if(restricted(it))info.append(el('small','cat-draft',restriction(it)));if(admin){if(entry.id!==VYNE_ID)buttons.append(btn('Editar',()=>editor(entry)));buttons.append(btn('Atribuir',()=>assignDialog(entry),'cat-btn cat-primary'));}return p;}
@@ -204,7 +241,7 @@ async function seedVyne(){
  if(!owned){const copy=makeCopy(entry,1),check=window.GrimorioCapacity?.checkAddition(c,-1,copy);if(check?.ok)mods.push([c,'items',[...c.items,copy]]);}
  return transact(mods);
 }
-window.GrimorioCatalog=Object.freeze({seedVyne,read,isAdmin,setAdmin,availableEntries,fromItem,normalize,put,addInstrumentPack,openInstruments,addModularPack,assignModularSet,openModularPack,addVynePack,openVynePack,remove,assign,changeStyle,renderCatalog});
+window.GrimorioCatalog=Object.freeze({seedVyne,read,isAdmin,setAdmin,availableEntries,fromItem,normalize,put,addInstrumentPack,openInstruments,addModularPack,assignModularSet,openModularPack,addVynePack,openVynePack,addBarrilPack,openBarrilPack,remove,assign,changeStyle,renderCatalog});
 seedVyne().then(r=>{if(!r.ok)status(r.message);render();}).catch(e=>{status(e.message);render();});
 render();
 })();

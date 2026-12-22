@@ -111,6 +111,7 @@ async function change(c,index,slot,unequip=false,ask=msg=>confirm(msg)){
    if(a.vyne29Piece?.(it,slot))a.setPref(c,{pose:'auto',outfit:'modular'});
    else if(['right','left'].includes(slot)||slot==='body'&&a.vyne28Clothes(it))a.setPref(c,{pose:'auto'});
   }
+  if(!unequip&&window.GrimorioAvatar2D?.profile(c)==='barril'){const a=window.GrimorioAvatar2D;if(a.barrilPiece(it,slot))a.setPref(c,{pose:'auto',outfit:'modular'});else if(['right','left'].includes(slot))a.setPref(c,{pose:'auto',...(String(it.gearCatalogId||'').startsWith('modular-barril34-')&&a.pref(c).outfit==='warlock'?{outfit:'modular'}:{})});}
   for(const i of replaced)effect(c.items[i],false);
   if(!before[0].e||unequip)effect(it,!unequip);
   return result(true,unequip?'Desequipado: '+it.name:'Equipado: '+it.name);
@@ -139,9 +140,10 @@ function open(c){
  stage.setAttribute('role','button');stage.setAttribute('aria-label','Ver aparência e trajes');stage.tabIndex=0;stage.onclick=()=>previewBtn.onclick();stage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();previewBtn.onclick();}};
  const modelNote=el('small','gear-model-note',''),underwear=el('div','gear-underwear-slot');centre.append(stage,previewBtn);if(modeSwitch)centre.append(modeSwitch);centre.append(modelNote);
  const instrumentBtn=btn('+ Instrumentos',()=>{if(!working&&!closed)window.GrimorioCatalog?.openInstruments(c,()=>{render();renderApp();});},'gear-btn gear-instruments');
- if(twoD?.profile(c)!=='vyne'&&window.GrimorioCatalog?.openInstruments)centre.append(instrumentBtn);
+ if(twoD?.profile(c)!=='vyne'&&twoD?.profile(c)!=='barril'&&window.GrimorioCatalog?.openInstruments)centre.append(instrumentBtn);
  const clothesBtn=btn('+ Equipamento 2D',()=>{if(!working&&!closed)window.GrimorioCatalog?.openModularPack(c,()=>{render();renderApp();});},'gear-btn gear-instruments gear-modular-pack');if(twoD?.profile(c)==='elyndar'&&window.GrimorioCatalog?.openModularPack)centre.append(clothesBtn);
  if(twoD?.profile(c)==='vyne'&&window.GrimorioCatalog?.openVynePack){clothesBtn.textContent='+ Armas e trajes';clothesBtn.onclick=()=>{if(!working&&!closed)window.GrimorioCatalog.openVynePack(c,()=>{render();renderApp();});};centre.append(clothesBtn);}
+ if(twoD?.profile(c)==='barril'&&window.GrimorioCatalog?.openBarrilPack){clothesBtn.textContent='+ Armas e trajes';clothesBtn.onclick=()=>{if(!working&&!closed)window.GrimorioCatalog.openBarrilPack(c,()=>{render();renderApp();});};centre.append(clothesBtn);}
  board.append(l,centre,r);
  const action=el('div','gear-action'), metrics=el('div','gear-metrics'),stats=el('div','gear-stats'),selectedTitle=el('h3','','Escolhe uma posição'),search=el('input','gear-search');search.type='search';search.placeholder='Pesquisar equipamento…';search.setAttribute('aria-label','Pesquisar equipamento compatível');
  const carry=el('div','gear-capacity');

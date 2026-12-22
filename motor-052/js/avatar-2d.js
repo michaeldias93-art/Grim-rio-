@@ -7,7 +7,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim
 const PROFILES={
  elyndar:{names:['elyndar'],outfits:[['modular','Equipamento real'],['bard','Traje de bardo original']]},
  vyne:{names:['vyne','maga vyne','a maga vyne'],outfits:[['mage','Traje de maga'],['skirt-long','Saia longa celestial'],['skirt-short','Saia bordô'],['trousers-travel','Calças de aventureira'],['trousers-court','Traje de cortesia'],['swim','Fato de banho azul'],['swim-green','Fato de banho esmeralda'],['swim-red','Fato de banho rubi'],['bikini','Biquíni azul original'],['bikini-gold','Biquíni safira e ouro'],['bikini-pearl','Biquíni pérola e turquesa'],['under-navy','Roupa interior azul e ouro'],['under-red','Conjunto interior bordô'],['under-ivory','Conjunto interior marfim'],['modular','Equipamento real · peças individuais']]},
- barril:{names:['barril','barril pilus','bruxo barril','bruxo barril pilus','o bruxo barril'],outfits:[['warlock','Traje de bruxo'],['swim','Calções de banho']]}
+ barril:{names:['barril','barril pilus','bruxo barril','bruxo barril pilus','o bruxo barril'],outfits:[['warlock','Traje de bruxo original'],['modular','Equipamento real · peças individuais'],['swim','Calções de banho']]}
 };
 // Generated asset registry: coordinates normalized to the exact grip/armor art, not the character's name or screen size.
 const RIGS={"vyne-mage":{"grip":{"right":[21.08,45.62],"left":[78.98,45.41],"sword":36,"shield":31},"armor":{"right":[20.69,45.35],"left":[79.21,45.35],"sword":36,"shield":31}},"barril-swim":{"grip":{"right":[21.13,49.93],"left":[78.63,49.93],"sword":39,"shield":34},"armor":{"right":[21.22,49.93],"left":[78.16,49.93],"sword":39,"shield":34}},"barril-warlock":{"grip":{"right":[23.0,50.43],"left":[79.16,50.22],"sword":39,"shield":34},"armor":{"right":[23.38,50.43],"left":[79.54,50.22],"sword":39,"shield":34}},"vyne-bikini":{"grip":{"right":[20.82,46.31],"left":[79.24,46.31],"sword":36,"shield":31},"armor":{"right":[20.86,46.52],"left":[78.71,46.31],"sword":36,"shield":31}},"vyne-swim":{"grip":{"right":[20.49,46.3],"left":[79.15,46.09],"sword":36,"shield":31},"armor":{"right":[20.49,46.56],"left":[79.94,46.14],"sword":36,"shield":31}}};
@@ -23,10 +23,10 @@ const supported=c=>!!profile(c);
 const outfits=c=>PROFILES[profile(c)]?.outfits||[];
 const outfitId=(c,v)=>outfits(c).find(x=>x[0]===v)?.[0]||outfits(c)[0]?.[0]||'bard';
 const VYNE_POSES=[['auto','Automática'],['idle','Descanso'],['elegant','Elegante'],['profile','Perfil']];
-const safePose=v=>VYNE_POSES.some(([id])=>id===v)?v:'auto';
+const safePose=(v,c)=>v==='attack'&&profile(c)==='barril'?'attack':VYNE_POSES.some(([id])=>id===v)?v:'auto';
 const rawPref=c=>{try{const p=JSON.parse(localStorage.getItem(key(c))||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}catch(_){return {};}};
-const pref=c=>{const p=rawPref(c);return {mode:window.GrimorioFeatures?.avatar3d===false?'2d':supported(c)&&(p.mode==='2d'||(p.mode!=='3d'&&profile(c)!=='elyndar'))?'2d':'3d',outfit:outfitId(c,p.outfit),pose:safePose(p.pose),motion2d:false};};
-function setPref(c,updates){const p={...rawPref(c),...updates};p.outfit=outfitId(c,p.outfit);p.pose=safePose(p.pose);if(profile(c)==='vyne'&&p.pose==='profile'&&Object.hasOwn(updates,'outfit')&&!Object.hasOwn(updates,'pose'))p.pose='elegant';if(window.GrimorioFeatures?.avatar3d!==false)p.mode=p.mode==='2d'&&supported(c)?'2d':'3d';else if(Object.hasOwn(updates,'mode')){const old=rawPref(c);if(Object.hasOwn(old,'mode'))p.mode=old.mode;else delete p.mode;}if(profile(c))bindProfile(c,profile(c));try{localStorage.setItem(key(c),JSON.stringify(p));}catch(_){}return pref(c);}
+const pref=c=>{const p=rawPref(c);return {mode:window.GrimorioFeatures?.avatar3d===false?'2d':supported(c)&&(p.mode==='2d'||(p.mode!=='3d'&&profile(c)!=='elyndar'))?'2d':'3d',outfit:outfitId(c,p.outfit),pose:safePose(p.pose,c),motion2d:false};};
+function setPref(c,updates){const p={...rawPref(c),...updates};p.outfit=outfitId(c,p.outfit);p.pose=safePose(p.pose,c);if(profile(c)==='vyne'&&p.pose==='profile'&&Object.hasOwn(updates,'outfit')&&!Object.hasOwn(updates,'pose'))p.pose='elegant';if(window.GrimorioFeatures?.avatar3d!==false)p.mode=p.mode==='2d'&&supported(c)?'2d':'3d';else if(Object.hasOwn(updates,'mode')){const old=rawPref(c);if(Object.hasOwn(old,'mode'))p.mode=old.mode;else delete p.mode;}if(profile(c))bindProfile(c,profile(c));try{localStorage.setItem(key(c),JSON.stringify(p));}catch(_){}return pref(c);}
 // Scene images are a feature of the illustrated wardrobe, not of the disabled 3D engine.
 function scenePreference(c){const old=c?.avatar3d||{},p=rawPref(c),scenes=window.GrimorioAvatarScenes;const mode=p.sceneMode??old.sceneMode;const scene=p.scene??old.scene;const bg=p.background??old.background;return {sceneMode:['race','class','manual'].includes(mode)?mode:'race',scene:typeof scene==='string'?scene:'elfica',background:scenes?.imageOK(bg)?bg:''};}
 function scene(c){return window.GrimorioAvatarScenes?.resolve(c,scenePreference(c));}
@@ -336,9 +336,205 @@ function mountVyne(stage,c,plan){
  return {text:plan.text,count:plan.count,pose:plan.art};
 }
 
+
+const BARRIL34_PACK=[["ashes-sword","Espada das Cinzas","Arma","weapon",1.4],["round-dragon-shield","Escudo Redondo Dracónico","Escudo","left",2.2],["frost-greatsword","Montante Rúnico da Geada","Arma","both",3],["amethyst-staff","Cajado de Ametista","Arma","right",1.4],["emerald-grimoire","Grimório Esmeralda","Livro","left",0.8],["turquoise-sceptre","Cetro de Turquesa","Arma","right",0.7],["amber-orb","Orbe de Âmbar","Artefacto","left",0.45],["explorer-top","Colete do Explorador Dracónico","Vestuário","body",0.6],["noble-top","Colete do Nobre Dracónico","Vestuário","body",0.55],["hunter-top","Colete do Caçador Dracónico","Vestuário","body",0.65],["obsidian-top","Peitoral de Escamas de Obsidiana","Armadura","body",2.2],["astral-top","Traje Arcano das Constelações","Vestuário","body",0.8],["tavern-top","Colete de Taberna Dracónico","Vestuário","body",0.55],["explorer-legs","Calças do Explorador Dracónico","Vestuário","legs",0.8],["noble-legs","Calças do Nobre Dracónico","Vestuário","legs",0.8],["hunter-legs","Calças do Caçador Dracónico","Vestuário","legs",0.8],["obsidian-legs","Calças de Escamas de Obsidiana","Vestuário","legs",0.9],["astral-legs","Calças Arcanas das Constelações","Vestuário","legs",0.8],["tavern-legs","Calças de Taberna Dracónicas","Vestuário","legs",0.8],["explorer-feet","Botas do Explorador Dracónico","Vestuário","feet",0.9],["noble-feet","Botas do Nobre Dracónico","Vestuário","feet",0.9],["hunter-feet","Botas do Caçador Dracónico","Vestuário","feet",1],["obsidian-feet","Botas de Escamas de Obsidiana","Vestuário","feet",1.1],["astral-feet","Botas Arcanas das Constelações","Vestuário","feet",0.9],["tavern-feet","Botas de Taberna Dracónicas","Vestuário","feet",0.9]];
+const BARRIL34_KEYS=new Set(BARRIL34_PACK.map(x=>x[0]));
+const BARRIL31_PACK=[["top-pact","Colete do Pacto","Vestuário","body",0.9],["top-travel","Gibão rubro de viagem","Vestuário","body",0.85],["top-scale","Peitoral leve de escamas negras","Armadura","body",2.2],["legs-black","Calças de couro do Pacto","Vestuário","legs",0.8],["legs-brown","Calças dracónicas de viagem","Vestuário","legs",0.8],["legs-ruby","Calças rúnicas rubras","Vestuário","legs",0.9],["feet-black","Botas dracónicas negras","Vestuário","feet",0.9],["feet-bronze","Botas dracónicas de bronze","Vestuário","feet",1.1],["feet-ruby","Botas dracónicas rubras","Vestuário","feet",1],["pact-blade","Espada do Pacto Dracónico","Arma","weapon",1.5],["obsidian-dagger","Adaga de Obsidiana Dracónica","Arma","weapon",0.35],["ember-staff","Cajado das Brasas Dracónicas","Arma","right",1.4],["pact-sceptre","Cetro do Pacto Dracónico","Arma","right",0.7],["dragon-shield","Escudo Dracónico","Escudo","left",2.2],["ember-book","Grimório do Pacto","Livro","left",0.9],["ember-orb","Orbe das Brasas","Artefacto","left",0.45],["greatsword","Montante Dracónico do Pacto","Arma","both",3],...BARRIL34_PACK];
+const BARRIL31_ART={"pact-blade":{"w":142,"h":480,"ax":71,"ay":394},"obsidian-dagger":{"w":81,"h":285,"ax":41,"ay":234},"ember-staff":{"w":123,"h":920,"ax":62,"ay":467},"pact-sceptre":{"w":98,"h":340,"ax":49,"ay":248},"dragon-shield":{"w":236,"h":352,"ax":118,"ay":127},"ember-book":{"w":207,"h":108,"ax":104,"ay":98},"ember-orb":{"w":117,"h":155,"ax":59,"ay":146}};
+const BARRIL31_RIGS={"pieces":{"right":{"x":165,"y":511},"left":{"x":601,"y":511},"palm":{"x":650,"y":382},"floor":978},"warlock":{"right":{"x":176,"y":516},"left":{"x":608,"y":514},"palm":{"x":658,"y":368},"floor":978}};
+const BARRIL31_ID=it=>String(it?.gearCatalogId||'').match(/^modular-barril(?:31|34)-(.+)-v1$/)?.[1];
+function barrilEntry(it,slot){
+ if(!it)return null;
+ const id=BARRIL31_ID(it),n=norm(it.name);
+ return BARRIL31_PACK.find(([key,name,type,kind])=>(id===key||n===norm(name))&&(!slot||kind===slot||(kind==='weapon'||kind==='both')&&['right','left'].includes(slot)))||null;
+}
+const barrilPiece=(it,slot)=>{const entry=barrilEntry(it,slot);if(entry&&['body','legs','feet'].includes(entry[3]))return entry;if(slot==='body'&&visual(it,slot)?.id==='armor'&&!visual(it,slot)?.generic)return ['steel',it.name,'Armadura','body',it.weightKg];return null;};
+function barrilTwoHand(it){
+ if(!it)return null;
+ const entry=barrilEntry(it,'both');
+ const name=norm(it.name);
+ if(entry?.[0]==='frost-greatsword')return {id:entry[0],file:'barril34-art-frost-greatsword.webp',item:it,generic:false,shape:'twohand'};
+ if(entry?.[0]!=='greatsword'&&!/\b(montante|espad[ao]o|espada|greatsword|claymore)\b/.test(name))return null;
+ return {id:'greatsword',file:'barril33-greatsword.webp',item:it,generic:entry?.[0]!=='greatsword',shape:'twohand'};
+}
+const BARRIL34_ART={
+ 'ashes-sword':{w:104,h:370,ax:52,ay:292,shape:'grip'},
+ 'round-dragon-shield':{w:238,h:356,ax:100,ay:154,shape:'shield'},
+ 'amethyst-staff':{w:215,h:880,ax:107,ay:290,shape:'staff'},
+ 'emerald-grimoire':{w:230,h:174,ax:119,ay:161,shape:'palm'},
+ 'turquoise-sceptre':{w:86,h:334,ax:43,ay:221,shape:'grip'},
+ 'amber-orb':{w:125,h:126,ax:62,ay:114,shape:'palm'}
+};
+const barrilNewFocus=(it,slot)=>{const d=barrilEntry(it,slot);return d&&['right','left','weapon'].includes(d[3])?d:null;};
+function barrilFocus(it,slot){
+ if(!it)return null;
+ const n=norm(it.name),d=barrilNewFocus(it,slot);
+ if(d&&BARRIL34_ART[d[0]]){const a=BARRIL34_ART[d[0]];return {id:d[0],file:'barril34-art-'+d[0]+'.webp',spec:a,item:it,generic:false,shape:a.shape};}
+ if(d)return {id:d[0],file:'barril31-art-'+d[0]+'.webp',spec:BARRIL31_ART[d[0]],item:it,generic:false,shape:d[0]==='dragon-shield'?'shield':d[0]==='ember-book'||d[0]==='ember-orb'?'palm':d[0]==='ember-staff'?'staff':'grip'};
+ // Reuse other adventurers' established item art on this character's own rig.
+ const old=visual(it,slot),v=vyneFocus(it,slot,false);
+ if(v){
+  if(v.id==='staff'){const a=VYNE28_STAFF_RIGS[v.staffId||'stars'];return {id:v.staffId||'stars',file:'vyne28-staff-'+(v.staffId||'stars')+'.webp',spec:{w:Math.round(a.w*.98),h:960,ax:Math.round(a.cx*a.w*.98),ay:480},item:it,shape:'staff',generic:false};}
+  const a=VYNE30_ART_RIGS[v.artId||v.id];
+  if(a){const scale=1.18;return {id:v.artId||v.id,file:'vyne30-focus-'+(v.artId||v.id)+'.webp',spec:{w:Math.round(a.w*scale),h:Math.round(a.h*scale),ax:Math.round(a.ax*scale),ay:Math.round(a.ay*scale)},item:it,shape:slot==='left'?'palm':'grip',generic:false};}
+ }
+ if(old&&['elf','shadow','rapier','dagger','mace','shield'].includes(old.id)){
+  const r={elf:[175,618,.82,535],shadow:[190,620,.83,535],rapier:[258,996,.812,535],dagger:[232,700,.754,290],mace:[176,787,.782,415],shield:[403,590,.42,350]}[old.id],w=Math.round(r[0]/r[1]*r[3]);
+  return {id:old.id,file:ASSET[old.id].file,spec:{w,h:r[3],ax:w/2,ay:r[3]*r[2]},item:it,generic:old.generic,shape:old.id==='shield'?'shield':'grip'};
+ }
+ let fallback=null;
+ if(slot==='left'&&/escudo|broquel/.test(n))fallback='dragon-shield';
+ else if(slot==='left'&&/grimorio|livro (?:arcano|magico|de feiticos)/.test(n))fallback='ember-book';
+ else if(slot==='left'&&/orbe|cristal (?:arcano|magico|de foco)/.test(n))fallback='ember-orb';
+ else if(slot==='right'&&/cajado/.test(n))fallback='ember-staff';
+ else if(slot==='right'&&/varinha/.test(n)){const a=VYNE30_ART_RIGS.wand;return {id:'wand',file:'vyne30-focus-wand.webp',spec:{w:Math.round(a.w*1.18),h:Math.round(a.h*1.18),ax:Math.round(a.ax*1.18),ay:Math.round(a.ay*1.18)},item:it,shape:'grip',generic:true};}
+ else if(slot==='right'&&/cetro/.test(n))fallback='pact-sceptre';
+ else if(/adaga/.test(n))fallback='obsidian-dagger';
+ else if(/espada/.test(n))fallback='pact-blade';
+ if(!fallback)return null;
+ const entry=BARRIL31_PACK.find(x=>x[0]===fallback);
+ const f=barrilFocus({name:entry[1],gearCatalogId:'modular-barril31-'+fallback+'-v1'},slot);
+ return f?{...f,item:it,generic:true}:null;
+}
+function barrilPlan(c,{outfit=pref(c).outfit,pose=pref(c).pose}={}){
+ outfit=outfitId(c,outfit);
+ const layout=window.GrimorioEquipment?.layout(c);
+ const placed=[...(layout?.assignments||[])].map(([i,slot])=>({i,slot,it:c.items[i]}));
+ const pieces=placed.flatMap(x=>{const d=barrilPiece(x.it,x.slot);return d?[{...x,id:d[0]}]:[];});
+ const right=barrilFocus(placed.find(x=>x.slot==='right')?.it,'right'),left=barrilFocus(placed.find(x=>x.slot==='left')?.it,'left');
+ const both=barrilTwoHand(placed.find(x=>x.slot==='both')?.it);
+ const modular=outfit==='modular'||pieces.length>0;
+ // Preserve the old fitted steel peitoral and old appearance if no modular equipment is selected.
+ if(!modular&&!right&&!left&&!both&&pose!=='attack'&&!placed.some(x=>x.slot==='both'))return null;
+ const body=modular?'pieces':outfit==='swim'?'swim':'warlock';
+ const showHands=pose!=='idle';
+ const r=showHands?right:null,l=showHands?left:null,b=showHands?both:null;
+ const attack=showHands&&(pose==='attack'||!!(r||l||b));
+ const shown=new Set([...pieces.map(p=>p.it),...([r,l,b].filter(Boolean).map(f=>f.item))]);
+ const missing=placed.filter(x=>!shown.has(x.it)).map(x=>x.it.name||'Objeto sem nome');
+ for(const i of layout?.unplaced||[])missing.push(c.items[i].name||'Objeto sem nome');
+ const names=[...pieces.map(p=>p.it.name),...[r,l,b].filter(Boolean).map(f=>f.item.name+(f.generic?' (visual genérico)':''))];
+ const text=[(b?'Pose de ataque · duas mãos: ':attack?'Pose de ataque: ':'Equipamento real: ')+(names.join(' · ')||(body==='warlock'?'Traje de bruxo original':body==='swim'?'Calções de banho':'Traje base')),missing.length?(showHands?'Sem imagem 2D: ':'Oculto nesta vista: ')+missing.join(', '):''].filter(Boolean).join(' · ');
+ return {body,pieces:Object.fromEntries(pieces.map(p=>[p.slot,p.id])),right:r,left:l,both:b,palm:l?.shape==='palm',attack,count:shown.size,missing,text,pose:showHands?'auto':'idle'};
+}
+function mountBarril(stage,c,plan){
+ if(plan.body!=='warlock')return mountBarril34(stage,c,plan);
+ if(plan.both)return mountBarrilTwoHand(stage,c,plan);
+ if(plan.attack)return mountBarrilAttack(stage,c,plan);
+ const {body,pieces,right,left,palm}=plan,rig=BARRIL31_RIGS[body==='warlock'?'warlock':'pieces'];
+ const group=el('div','a2d-composition a2d-profile-barril a2d-barril31');group.dataset.profile='barril';group.dataset.pose=palm?'barril-palm':'barril-grip';group.dataset.layers=Object.values(pieces).join(',');group.dataset.rightFocus=right?.id||'';group.dataset.leftFocus=left?.id||'';group.setAttribute('role','img');group.setAttribute('aria-label',(c.name||'Barril')+' · '+plan.text);
+ function img(file,z,cls='a2d-barril31-piece'){
+  const e=el('img',cls);e.src=src(file);e.alt='';e.draggable=false;e.decoding='async';Object.assign(e.style,{zIndex:String(z)});e.onerror=()=>{if(group.isConnected){e.remove();stage.append(el('p','gear-preview-message','Imagem de equipamento indisponível.'));}};group.append(e);return e;
+ }
+ function focus(f,slot){if(!f||!f.spec)return;const a=f.spec,anchor=f.shape==='palm'?rig.palm:rig[slot];const z=f.shape==='shield'?6:0;const e=img(f.file,z,'a2d-barril31-focus');e.dataset.slot=slot;e.dataset.focus=f.id;
+  // Symbols and shields are centred on the hand. Tall staffs sit on the shared floor without floating.
+  const y=f.shape==='staff'?rig.floor-a.h:anchor.y-a.ay;
+  Object.assign(e.style,{left:(anchor.x-a.ax)/768*100+'%',top:y/1024*100+'%',width:a.w/768*100+'%',height:a.h/1024*100+'%'});
+ }
+ focus(right,'right');focus(left,'left');
+ let file=body==='warlock'?(palm?'barril31-warlock-palm.webp':'barril-warlock-grip.webp'):(palm?'barril31-pieces-palm.webp':'barril-swim-grip.webp');
+ if(!right&&!left)file=body==='warlock'?'barril-warlock.webp':'barril-swim.webp';
+ const e=img(file,1,'a2d-body');Object.assign(e.style,{inset:'0',width:'100%',height:'100%'});
+ for(const [slot,z] of [['legs',2],['feet',3],['body',4]])if(pieces[slot]){const elem=img(pieces[slot]==='steel'?'barril32-rest-steel.webp':'barril31-piece-'+pieces[slot]+'.webp',z);elem.dataset.piece=pieces[slot];Object.assign(elem.style,{inset:'0',width:'100%',height:'100%'});}
+ stage.replaceChildren(group);return {text:plan.text,count:plan.count,pose:group.dataset.pose};
+}
+
+// Barril's combat stance uses separate fitted sprites; held objects are above the body,
+// with the exact same illustrated hand rendered above the handle to create real occlusion.
+const BARRIL32_RIGS={
+ pieces:{right:{x:208,y:418,angle:-5},left:{x:613,y:309,angle:5},palm:{x:656,y:345},shield:{x:592,y:326},floor:970},
+ warlock:{right:{x:205,y:418,angle:-5},left:{x:635,y:334,angle:5},palm:{x:640,y:350},shield:{x:614,y:347},floor:970}
+};
+function mountBarrilAttack(stage,c,plan){
+ const {body,pieces,right,left,palm}=plan,key=body==='warlock'?'warlock':'pieces',rig=BARRIL32_RIGS[key];
+ const group=el('div','a2d-composition a2d-profile-barril a2d-barril32');group.dataset.profile='barril';group.dataset.pose=palm?'barril-attack-magic':'barril-attack';group.dataset.layers=Object.values(pieces).join(',');group.dataset.rightFocus=right?.id||'';group.dataset.leftFocus=left?.id||'';group.setAttribute('role','img');group.setAttribute('aria-label',(c.name||'Barril')+' · '+plan.text);
+ function img(file,z,cls='a2d-barril32-piece',full=true){
+  const e=el('img',cls);e.src=src(file);e.alt='';e.draggable=false;e.decoding='async';Object.assign(e.style,{zIndex:String(z)});if(full)Object.assign(e.style,{inset:'0',width:'100%',height:'100%'});
+  e.onerror=()=>{if(group.isConnected){e.remove();stage.append(el('p','gear-preview-message','Imagem de equipamento indisponível.'));}};group.append(e);return e;
+ }
+ img('barril32-'+key+(palm?'-palm':'-grip')+'.webp',1,'a2d-body');
+ for(const [slot,z] of [['legs',2],['feet',3],['body',4]])if(pieces[slot]){const e=img('barril32-piece-'+pieces[slot]+'.webp',z);e.dataset.piece=pieces[slot];}
+ function held(f,slot){
+  if(!f?.spec)return;
+  const mode=f.shape,a=f.spec,anchor=mode==='palm'?{...rig.palm,y:rig.palm.y-(/book/.test(f.id)?18:0)}:mode==='shield'?rig.shield:rig[slot];
+  let w=a.w,h=a.h,ax=a.ax,ay=a.ay,angle=0;
+  if(mode==='staff'){
+   // Combat staff is held, not pinned to the ground: the shaft passes exactly through the fist.
+   const scale=Math.min(1,905/h);w*=scale;h*=scale;ax*=scale;ay=anchor.y-62;
+  }else if(mode==='shield'){
+   const scale=1.10;w*=scale;h*=scale;ax=BARRIL34_KEYS.has(f.id)?a.ax*scale:w*.51;ay=BARRIL34_KEYS.has(f.id)?a.ay*scale:h*.43;angle=-6;
+  }else if(mode==='palm'){
+   const scale=Math.min(1,185/w);w*=scale;h*=scale;ax*=scale;ay*=scale;
+  }else{
+   // Leave the blade inside the illustration, even with the off-hand raised.
+   const scale=Math.min(1,(anchor.y-25)/Math.max(1,ay));w*=scale;h*=scale;ax*=scale;ay*=scale;angle=anchor.angle||0;
+  }
+  const e=img(f.file,mode==='shield'?8:5,'a2d-barril32-focus',false);e.dataset.slot=slot;e.dataset.focus=f.id;
+  Object.assign(e.style,{left:(anchor.x-ax)/768*100+'%',top:(anchor.y-ay)/1024*100+'%',width:w/768*100+'%',height:h/1024*100+'%',transformOrigin:ax/w*100+'% '+ay/h*100+'%',transform:'rotate('+angle+'deg)'});
+  // The actual hand is the foreground layer; shield covers the gripping fist naturally.
+  if(mode!=='shield'||f.id==='round-dragon-shield'){const hand=img('barril32-'+key+'-hand-'+(mode==='palm'?'palm':slot)+'.webp',mode==='shield'?9:7,'a2d-barril32-hand');hand.dataset.grip=slot;}
+ }
+ held(right,'right');held(left,'left');
+ stage.replaceChildren(group);return {text:plan.text,count:plan.count,pose:group.dataset.pose};
+}
+
+// Two-hand rig: the two grip anchors lie on the sword's axis. Separate foreground hands
+// hide the handle naturally, while clothing remains independent of the held object.
+const BARRIL33_RIGS={
+ pieces:{upper:[286,372],lower:[314,450]},
+ warlock:{upper:[207,368],lower:[205,438]}
+};
+function mountBarrilTwoHand(stage,c,plan){
+ const {body,pieces,both}=plan,key=body==='warlock'?'warlock':'pieces',rig=BARRIL33_RIGS[key];
+ const group=el('div','a2d-composition a2d-profile-barril a2d-barril33');group.dataset.profile='barril';group.dataset.pose='barril-attack-twohand';group.dataset.layers=Object.values(pieces).join(',');group.dataset.bothFocus=both.id;group.setAttribute('role','img');group.setAttribute('aria-label',(c.name||'Barril')+' · '+plan.text);
+ function img(file,z,cls='a2d-barril33-piece',full=true){
+  const e=el('img',cls);e.src=src(file);e.alt='';e.draggable=false;e.decoding='async';Object.assign(e.style,{zIndex:String(z)});if(full)Object.assign(e.style,{inset:'0',width:'100%',height:'100%'});
+  e.onerror=()=>{if(group.isConnected){e.remove();stage.append(el('p','gear-preview-message','Imagem de equipamento indisponível.'));}};group.append(e);return e;
+ }
+ img('barril33-'+key+'-base.webp',1,'a2d-body');
+ for(const [slot,z] of [['legs',2],['feet',3],['body',4]])if(pieces[slot]){const e=img('barril33-piece-'+pieces[slot]+'.webp',z);e.dataset.piece=pieces[slot];}
+ if(key==='pieces'&&(pieces.body||pieces.legs))img('barril33-pieces-arms.webp',5,'a2d-barril33-arms');
+ const [x,y]=rig.upper,[lx,ly]=rig.lower,dx=lx-x,dy=ly-y;
+ const h=Math.hypot(dx,dy)/.15,w=h*(both.id==='frost-greatsword'?301/999:459/1534),ax=w/2,ay=h*.70,angle=Math.atan2(-dx,dy)*180/Math.PI;
+ const e=img(both.file,6,'a2d-barril33-focus',false);e.dataset.slot='both';e.dataset.focus=both.id;
+ Object.assign(e.style,{left:(x-ax)/768*100+'%',top:(y-ay)/1024*100+'%',width:w/768*100+'%',height:h/1024*100+'%',transformOrigin:'50% 70%',transform:'rotate('+angle+'deg)'});
+ const hand=img('barril33-'+key+'-hands.webp',7,'a2d-barril33-hand');hand.dataset.grip='both';
+ stage.replaceChildren(group);return {text:plan.text,count:plan.count,pose:group.dataset.pose};
+}
+
+// Barril 0.6.7.34: fitted garments, pose family and isolated grips. No inventory mutations.
+function mountBarril34(stage,c,plan){
+ const {pieces,right,left,both}=plan;
+ const k=both?'two':plan.attack?(plan.palm?'palm':'grip'):'rest';
+ const group=el('div','a2d-composition a2d-profile-barril a2d-barril34');
+ group.dataset.profile='barril';group.dataset.pose=k==='two'?'barril-attack-twohand':k==='palm'?'barril-attack-magic':k==='grip'?'barril-attack':'barril-grip';group.dataset.rig=k;group.dataset.layers=Object.values(pieces).join(',');group.dataset.rightFocus=right?.id||'';group.dataset.leftFocus=left?.id||'';group.dataset.bothFocus=both?.id||'';
+ group.setAttribute('role','img');group.setAttribute('aria-label',(c.name||'Barril')+' · '+plan.text);
+ function img(file,z,cls='a2d-barril34-piece',full=true){const e=el('img',cls);e.src=src(file);e.alt='';e.draggable=false;e.decoding='async';Object.assign(e.style,{zIndex:String(z)});if(full)Object.assign(e.style,{inset:'0',width:'100%',height:'100%'});e.onerror=()=>{if(group.isConnected){e.remove();stage.append(el('p','gear-preview-message','Imagem de equipamento indisponível.'));}};group.append(e);return e;}
+ const prefix='barril34-'+k+'-';img(prefix+'base.webp',1,'a2d-body');
+ for(const [slot,z] of [['legs',2],['feet',3],['body',4]])if(pieces[slot]){const e=img(prefix+pieces[slot]+'.webp',z);e.dataset.piece=pieces[slot];}
+ if(k==='two'&&(pieces.body||pieces.legs))img('barril33-pieces-arms.webp',5,'a2d-barril34-arms');
+ function place(f,slot,x,y,w,h,ax,ay,angle=0,z=6){const e=img(f.file,z,'a2d-barril34-focus',false);e.dataset.slot=slot;e.dataset.focus=f.id;Object.assign(e.style,{left:(x-ax)/768*100+'%',top:(y-ay)/1024*100+'%',width:w/768*100+'%',height:h/1024*100+'%',transformOrigin:ax/w*100+'% '+ay/h*100+'%',transform:'rotate('+angle+'deg)'});return e;}
+ if(k==='two'){
+  const [x,y]=[286,372],dx=28,dy=78,h=Math.hypot(dx,dy)/.15,w=h*(both.id==='frost-greatsword'?301/999:459/1534),ax=w/2,ay=h*.70;
+  place(both,'both',x,y,w,h,ax,ay,Math.atan2(-dx,dy)*180/Math.PI);const hand=img(prefix+'hands.webp',9,'a2d-barril34-hand');hand.dataset.grip='both';
+ }else if(k!=='rest'){
+  function held(f,slot){if(!f?.spec)return;const a=f.spec,mode=f.shape,newArt=BARRIL34_KEYS.has(f.id),palm=mode==='palm';
+   let x=slot==='right'?145:palm?528:546,y=slot==='right'?292:palm?350:337,w=a.w,h=a.h,ax=a.ax,ay=a.ay,angle=0;
+   if(mode==='staff'){const scale=Math.min(1,885/h);w*=scale;h*=scale;ax*=scale;ay=y-24;}
+   else if(mode==='shield'){const scale=newArt?1:1.04;w*=scale;h*=scale;ax*=scale;ay*=scale;angle=newArt?0:-7;}
+   else if(palm){const scale=Math.min(1,(newArt?230:205)/w);w*=scale;h*=scale;ax*=scale;ay*=scale;if(!newArt)y-=4;}
+   else{angle=slot==='right'?12:-12;const scale=Math.min(1,(y-16)/Math.max(1,ay));w*=scale;h*=scale;ax*=scale;ay*=scale;}
+   place(f,slot,x,y,w,h,ax,ay,angle,mode==='shield'?7:6);
+   // This is the actual hand cut from the same pose, in front of the item handle.
+   if(mode!=='shield'||f.id==='round-dragon-shield'){const hand=img(prefix+'hand-'+slot+'.webp',9,'a2d-barril34-hand');hand.dataset.grip=slot;}
+  }held(right,'right');held(left,'left');
+ }
+ stage.replaceChildren(group);return {text:plan.text,count:plan.count,pose:group.dataset.pose};
+}
 function mount(stage,c,{outfit=pref(c).outfit,demo=null,pose=pref(c).pose}={}){
  const id=profile(c);outfit=outfitId(c,outfit);
  if(id==='elyndar')return mountElyndar(stage,c,{outfit,demo});
+ if(id==='barril'&&!demo){const plan=barrilPlan(c,{outfit,pose});if(plan)return mountBarril(stage,c,plan);}
  if(id==='vyne'&&!demo){const plan=vynePlan(c,{outfit,pose});if(!plan.legacy)return mountVyne(stage,c,plan);}
  if(!id){stage.replaceChildren();const imageOK=v=>typeof v==='string'&&/^data:image\/(jpe?g|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(v);const image=imageOK(c?.visualPortrait?.body)?c.visualPortrait.body:imageOK(c?.portrait)?c.portrait:'';if(image){const im=el('img','gear-portrait');im.src=image;im.alt='Retrato de '+(c.name||'personagem');stage.append(im);}else stage.append(el('p','gear-preview-message','Sem ilustração associada.'));return {text:'Escolhe uma ilustração compatível em Aparência para visualizar o equipamento.',count:0};}
  const group=el('div','a2d-composition a2d-profile');group.dataset.profile=id;group.dataset.outfit=outfit;group.setAttribute('role','img');
@@ -393,6 +589,9 @@ function open(c,{onClose}={}){
    for(const [v,label]of outfits(c))opt(pick,v,label);
    pick.value=p.pose==='profile'?'bikini':p.outfit;pick.onchange=()=>{const v=pick.value;setPref(c,{outfit:v,pose:v==='modular'?'auto':v==='mage'?'idle':'elegant'});draw();};
    attireBox.append(el('h3','','Guarda-roupa visual'),pick,el('p','av-notice','Escolhe Equipamento real para mostrar as peças individuais. As outras opções são conjuntos visuais e não alteram o inventário.'));
+  }else if(id==='barril'){
+   motionBox.hidden=false;const poses=el('div','a2d-choice');for(const [v,label]of [['auto','Automática'],['attack','Ataque'],['idle','Descanso']]){const b=btn(label,()=>{setPref(c,{pose:v});draw();});b.setAttribute('aria-pressed',String(p.pose===v));poses.append(b);}motionBox.append(el('h3','','Pose'),poses,el('p','av-notice','Automática assume a posição de ataque ao equipar uma arma ou foco. Ataque mantém a postura de combate; Descanso mostra a roupa sem armas.'));
+   const choices=el('div','a2d-choice');for(const [v,label]of outfits(c)){const b=btn(label,()=>{setPref(c,{outfit:v,pose:'auto'});draw();});b.setAttribute('aria-pressed',String(p.outfit===v));choices.append(b);}attireBox.append(el('h3','','Traje visual'),choices,el('p','av-notice','As peças equipadas do Barril têm prioridade sobre o traje visual. Descanso oculta as armas sem as retirar do inventário.'));
   }else if(id){const choices=el('div','a2d-choice');for(const [v,label] of outfits(c)){const b=btn(label,()=>{setPref(c,{outfit:v});draw();});b.setAttribute('aria-pressed',String(p.outfit===v));choices.append(b);}attireBox.append(el('h3','','Traje visual'),el('p','av-notice',id==='elyndar'?'Equipamento real mostra as peças do inventário. O traje original é mantido para as poses musicais antigas.':'Não altera o equipamento da ficha.'),choices);}
  }
  dialog.addEventListener('close',()=>{dialog.remove();active=null;try{onClose?.();}finally{focus?.focus?.({preventScroll:true});}},{once:true});
@@ -400,6 +599,7 @@ function open(c,{onClose}={}){
 }
 function itemArt(it,slot){
  if(!it)return null;
+ const b31=barrilEntry(it,slot);if(b31&&BARRIL34_KEYS.has(b31[0]))return src('icon-barril34-'+b31[0]+'.webp');if(b31?.[0]==='greatsword')return src('icon-barril33-greatsword.webp');if(b31)return src('icon-barril31-'+b31[0]+'.webp');
  const piece29=vyne29Piece(it,slot);if(piece29)return src('icon-vyne29-'+piece29[0]+'.webp');
  const clothing28=vyne28Clothes(it);if(clothing28)return src('icon-vyne28-outfit-'+clothing28[0]+'.webp');
  const staff28=vyne28Staff(it);if(staff28)return src(staff28[0]==='stars'?'icon-vyne-staff.webp':'icon-vyne28-staff-'+staff28[0]+'.webp');
@@ -415,5 +615,5 @@ function itemArt(it,slot){
  if(clothing)return src('icon-'+clothing+'.webp');
  return null;
 }
-window.GrimorioAvatar2D=Object.freeze({itemArt,vynePlan,vyneFocus,vyne28Clothes,vyne29Piece,supported,profile,bindProfile,outfits,pref,setPref,scenePreference,scene,applyScene,getFit,actual,mount,open});
+window.GrimorioAvatar2D=Object.freeze({itemArt,barrilPlan,barrilPiece,barrilFocus,vynePlan,vyneFocus,vyne28Clothes,vyne29Piece,supported,profile,bindProfile,outfits,pref,setPref,scenePreference,scene,applyScene,getFit,actual,mount,open});
 })();
